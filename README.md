@@ -1,14 +1,14 @@
 # Gestión de inventario y reservas
 
-Inventario operativo P12 para un único equipo, con datos ficticios. Las entregas 1 y 2 permiten iniciar sesión, mantener catálogo, registrar entradas/salidas, crear reservas multilínea y cancelarlas desde React con persistencia en PostgreSQL real.
+Inventario P12 para un único equipo, con datos ficticios. React permite mantener catálogo, registrar entradas/salidas, reservar varias líneas, confirmar o cancelar reservas, compensar movimientos y administrar accesos. PostgreSQL conserva el libro y las auditorías.
 
-**Estado:** entrega 2 comprobada; V1 abierta. Confirmación, compensaciones y gestión de usuarios corresponden a la entrega 3. El cierre completo queda para la entrega 4. Consulta [estado y evidencias](docs/STATUS.md).
+**Estado:** entrega 3 comprobada localmente; V1 abierta. La entrega 4 cubre aceptación final, instalación limpia, demostración y correcciones sin ampliar funciones. Consulta [estado y evidencias](docs/STATUS.md).
 
-## Entorno comprobado
+## Entorno
 
-Windows x64; Node.js 24.13.0 LTS; npm 11.6.2; PostgreSQL 18.7 portable oficial. Fastify 5.12.8, pg 8.23.1, node-pg-migrate 9.0.1, React 19.3.1, Vite 8.4.1 y TypeScript 6.0.3. Versiones exactas y un único package-lock.json.
+Windows x64, Node 24.13.0 LTS, npm 11.6.2 y PostgreSQL 18.7 portable oficial. Fastify 5.12.8, pg 8.23.1, node-pg-migrate 9.0.1, React 19.3.1, Vite 8.4.1 y TypeScript 6.0.3. Versiones exactas y un único package-lock.json; entrega 3 no cambia dependencias.
 
-PostgreSQL se ejecuta como proceso local exclusivo de P12 en 127.0.0.1:55432. Distribución, datos y registros están en .local, fuera de Git. No exige instalar un servicio de Windows. La descarga inicial verifica SHA-256 contra el archivo publicado por el distribuidor oficial.
+PostgreSQL es un proceso exclusivo de P12 en 127.0.0.1:55432. Binarios, datos, secretos y registros permanecen en .local y .env, ignorados por Git. No exige un servicio de Windows ni modificar WSL.
 
 ## Instalación nueva
 
@@ -25,68 +25,76 @@ npm run build
 npm start
 ~~~
 
-Abre http://localhost:3000. El primer arranque de PostgreSQL descarga su archivo oficial; necesita conexión a Internet y espacio para el archivo y los binarios.
+Abre http://localhost:3000. La descarga inicial verifica SHA-256 del archivo oficial del distribuidor. local:configure genera secretos aleatorios una sola vez; si .env existe, lo conserva y se detiene. .env.example contiene valores ilustrativos.
 
-local:configure se ejecuta una sola vez: genera .env con secretos locales aleatorios. Si .env ya existe, se conserva y el comando se detiene. .env.example solo contiene valores ilustrativos. Las contraseñas de demostración se consultan localmente en .env; no se incluyen en documentación o capturas.
-
-| Usuario ficticio | Rol | Variable privada |
+| Cuenta ficticia inicial | Rol | Variable privada |
 | --- | --- | --- |
 | operaciones | Operaciones | DEMO_OPERATIONS_PASSWORD |
 | comercial | Comercial | DEMO_SALES_PASSWORD |
 | administracion | Administración | DEMO_ADMIN_PASSWORD |
 
-bootstrap crea únicamente p12_dev, p12_test y p12_clean y los roles p12_migrator y p12_runtime dentro del clúster P12. Nunca modifica credenciales de roles existentes. Las migraciones utilizan el propietario; la aplicación utiliza el rol mínimo y verifica su identidad al arrancar.
+bootstrap crea únicamente p12_dev, p12_test y p12_clean y los roles propios p12_migrator y p12_runtime. No cambia contraseñas existentes. El propietario aplica migraciones; la aplicación comprueba el rol mínimo al arrancar. El seed conserva actividad.
 
-## Uso diario
+## Uso y reglas
 
-~~~powershell
-npm run db:up
-npm start
-~~~
+npm run db:up y npm start reanudan el entorno. npm run app:start, app:restart y app:stop gestionan solo el proceso registrado, verificando ruta y PID. db:status y db:stop no borran datos.
 
-Para desarrollo, npm run dev inicia API en 127.0.0.1:3000 y Vite en http://127.0.0.1:5173, con proxy /api. No ejecutes npm start y npm run dev a la vez.
+npm run dev inicia API en 127.0.0.1:3000 y Vite en 127.0.0.1:5173 con proxy /api. No se ejecuta a la vez que npm start. La API sirve el build de React y limita HTTP a desarrollo local; HTTPS configura cookie Secure.
 
-El proceso registrado admite npm run app:start, npm run app:restart y npm run app:stop. Estos comandos comprueban su ruta y PID antes de detenerlo. npm run db:status consulta el clúster propio; npm run db:stop lo detiene sin borrar datos.
+Físico F suma deltas del libro; reservado R suma líneas ACTIVAS; disponible D=F-R. Siempre 0≤R≤F≤1.000.000.000. Cantidades enteras entre 1 y 1.000.000, de 1 a 50 productos distintos por reserva. No hay consumos parciales, edición de saldos, reapertura ni borrado histórico.
 
-El servidor sirve también el build de React. Las escrituras exigen un origen configurado; no hay CORS abierto. HTTP se limita a localhost en desarrollo. En producción, APP_ORIGIN exige HTTPS y la cookie usa Secure.
+| Rol | Acciones |
+| --- | --- |
+| Comercial | Consulta de equipo; crear reservas y confirmar/cancelar las propias |
+| Operaciones | Catálogo, movimientos y compensaciones; consulta de reservas y conciliación |
+| Administración | Todas las capacidades; reservas de cualquier creador y gestión de accesos |
 
-## Demostración
+El SKU es permanente; desactivar productos exige F=R=0. Los movimientos muestran dirección, origen manual/confirmación/compensación y referencias históricas.
 
-1. Accede como Operaciones.
-2. Crea un producto con SKU nuevo; empieza con F=R=D=0.
-3. Registra entrada 10 con motivo.
-4. Registra salida 3 con otro motivo.
-5. Comprueba 7 físicas, 0 reservadas y 7 disponibles y sus dos movimientos.
-6. Ejecuta npm run app:restart si usas el proceso registrado, recarga y abre el mismo producto.
+## Reservas, confirmación y compensación
 
-Comercial consulta catálogo e historia. Operaciones y Administración pueden mantener catálogo y registrar movimientos. Una desactivación exige saldo cero; el SKU y el historial se conservan.
+Comercial crea una reserva multilínea con motivo y disponibilidad consultada. Reservar 3 sobre 10 produce 10/3/7. Confirmar reduce físico y reservado conjuntamente: 7/0/7, con una salida enlazada por línea y un evento terminal. La disponibilidad no se descuenta otra vez.
 
-Cada movimiento pendiente conserva clave y cuerpo en sessionStorage, separados por usuario, sin credenciales. Ante un error de red, reintenta esa intención. Descartarla requiere una acción explícita: si se perdió la respuesta, consulta primero el historial para evitar iniciar otra intención equivalente.
+Cancelar solo libera R. Repetir el mismo terminal tiene éxito sin repetir efectos; cruzar terminales devuelve 409. Administración puede resolver reservas de cuentas desactivadas.
 
-## Reservas y cancelación
+Operaciones compensa desde el historial, con motivo y cantidad completa del original. El delta se invierte, R no cambia y el original permanece. No puede compensarse otra compensación ni el mismo original dos veces. Una corrección negativa exige D suficiente; una positiva respeta el máximo físico. El producto debe estar activo.
 
-Comercial y Administración acceden a Reservas desde la navegación. Crear admite de 1 a 50 productos activos distintos, cantidades enteras de 1 a 1.000.000 y motivo. Se muestran físico, reservado y disponible. Las líneas se aceptan completas o se rechazan sin retenciones parciales.
+Compensar una salida confirmada corrige F y conserva la reserva CONFIRMADA, sin recrear retenciones. El detalle conserva salida y compensación enlazadas.
 
-El detalle conserva creador, fecha, cantidades e historia. Comercial cancela solo las propias; Administración puede cancelar cualquiera. Operaciones consulta en modo de solo lectura. Cancelar exige motivo, libera exactamente lo reservado y no mueve el físico; repetir la cancelación no libera dos veces ni añade eventos.
+Las intenciones pendientes de movimiento, creación, cancelación, confirmación y compensación usan espacios separados por actor y operación en sessionStorage, sin credenciales. Ante respuesta perdida se reintenta cuerpo y clave originales; el descarte es explícito. Tras éxito o replay se consultan saldos actuales.
 
-Para preparar dos productos nuevos ficticios con entradas 10/8, con la API activa:
+## Usuarios y sesiones
 
-~~~powershell
-npm run demo:reservations
-~~~
+Administración dispone de listado paginado, alta, cambio de nombre visible, rol, activación y nueva contraseña. El usuario de acceso es inmutable; no hay registro público ni recuperación por correo.
 
-Accede como Comercial, reserva 3/2, consulta 10/3/7 y 8/2/6, y cancela: 10/0/10 y 8/0/8. La preparación conserva toda actividad anterior. El recorrido reutilizable está en scripts/browser-reservations.mjs; la evidencia real usa el puente de navegador existente, con sus límites documentados. npm run test:web:reservations admite únicamente una conexión CDP local ya existente y una pestaña P12; ese adaptador opcional no se ejecutó con el puente actual.
+Las nuevas contraseñas exigen 16–256 caracteres y scrypt con sal aleatoria. No se muestran hashes ni se guardan secretos en intenciones, operaciones, auditorías o almacenamiento del navegador. Los campos protegidos se vacían antes de esperar la respuesta.
 
-Las intenciones pendientes de creación y cancelación se guardan por actor y operación, separadas de cualquier movimiento pendiente. Ante conflicto se recarga disponibilidad sin modificar cantidades; ante respuesta perdida se reintenta con el mismo cuerpo y clave. Tras éxito o reproducción se consultan de nuevo estado y saldos actuales.
+Cambiar rol, activación o contraseña revoca todas las sesiones del usuario en la misma transacción que el cambio y su auditoría. Una petición posterior recibe 401; un nuevo login aplica el rol vigente. El autocambio que revoca la sesión devuelve al acceso. No se permite quitar al último administrador activo, incluso entre dos instancias concurrentes.
+
+Los comandos de acceso no memorizan cuerpos con contraseñas ni sus huellas rápidas y no se reintentan automáticamente. Ante respuesta incierta se consulta el directorio/auditoría antes de repetir.
+
+## API principal
+
+Todas las escrituras autenticadas requieren origen permitido y CSRF. Las claves de inventario y reservas comparten ámbito actor+clave.
 
 | Contrato | Uso |
 | --- | --- |
-| POST /api/reservations | Crear con reason y lines [{productId,quantity}]; Idempotency-Key obligatoria |
-| GET /api/reservations | page y limit 10/20/50; status y scope mine/team opcionales |
-| GET /api/reservations/:id | Cabecera, líneas, historia y saldos consultados |
-| POST /api/reservations/:id/cancel | Cancelar con reason; Idempotency-Key obligatoria |
+| POST /api/products/:id/movements | type, quantity, reason; Idempotency-Key |
+| GET /api/products/:id/history | Historial paginado con origen y referencias |
+| POST /api/reservations | reason, lines [{productId,quantity}]; Idempotency-Key |
+| GET /api/reservations | page, limit 10/20/50, status y scope mine/team |
+| GET /api/reservations/:id | Cabecera, líneas, eventos, salidas y saldos |
+| POST /api/reservations/:id/cancel | reason; Idempotency-Key |
+| POST /api/reservations/:id/confirm | reason; Idempotency-Key |
+| POST /api/movements/:id/compensate | Solo reason; Idempotency-Key |
+| GET /api/users | Administración; page, 20 elementos |
+| POST /api/users | username, displayName, role, active, password |
+| PATCH /api/users/:id | displayName, role, active |
+| POST /api/users/:id/password | password |
+| GET /api/users/:id/audit | Administración; auditoría paginada |
+| GET /api/reconciliation | Operaciones/Administración; resumen y diferencias |
 
-Las claves comparten el ámbito actor+clave con movimientos. Reordenar líneas o variar el caso de UUID conserva la huella; cambiar el contenido de una clave exitosa devuelve 409. No hay edición de líneas, reapertura ni acción de confirmación en esta entrega.
+Los roles se verifican en servidor antes de replay y después de esperar bloqueos. Una clave exitosa con otra solicitud devuelve 409; un fallo no deja clave huérfana.
 
 ## Verificación
 
@@ -98,19 +106,16 @@ npm run db:reconcile
 npm audit
 ~~~
 
-verify incluye tipos de API/web/scripts/tests, lint, pruebas unitarias, builds y revisión automatizada de archivos propios. La integración usa TEST_DATABASE_URL, exige nombre e identidad p12_test y añade fixtures con UUID distintos; no limpia bases inferidas. Se ejecutan 16 unitarias y 33 de integración: 14 de regresión de inventario y 19 de reservas.
+verify ejecuta tipos, lint, 16 unitarias, builds y revisión automatizada. Integración ejecuta 56 pruebas con PostgreSQL real en p12_test verificada: 33 de regresión adaptadas y 23 de entrega 3. No trunca ni limpia bases inferidas.
 
-npm run test:install comprueba una instalación vacía en p12_clean, arranque HTTP en 3001 y repetición de migración/seed. Es deliberadamente conservador: si esa base ya tiene esquema, se detiene sin borrarlo. El primer ensayo completado queda en .local/evidence/clean-install.json. En este entorno ya está ejecutado.
+La conciliación de la aplicación y del comando compara libro, reservas activas, saldos y trazas en una instantánea REPEATABLE READ READ ONLY. No corrige datos; el comando falla ante diferencias.
 
-El recorrido web vigente se ejecutó con el Playwright conectado mediante puente de extensión. [Evidencia de reservas y límites del navegador](docs/evidencias/ENTREGA_2.md). La [entrega 1](docs/evidencias/ENTREGA_1.md) conserva su evidencia histórica. scripts/browser-scenario.mjs conserva el recorrido reutilizable. npm run test:web admite únicamente un endpoint CDP local ya existente en P12_EXISTING_CDP_URL y una única pestaña P12 abierta; nunca lanza un navegador. Ese adaptador CDP no se ejecutó en este entorno, que usa el puente de extensión. Sin ese endpoint, falla de forma explícita.
+Los tres recorridos React de entrega 3 se ejecutaron con Windows UI Automation y entrada nativa Win32 en la pestaña P12 existente. SQL independiente corroboró confirmación, compensación y revocación. El puente Playwright quedó limitado; no se atribuyen estos recorridos a Playwright ni a eventos DOM. [Evidencia de entrega 3](docs/evidencias/ENTREGA_3.md).
 
-## Estructura
+npm run test:install usa p12_clean y rechaza borrarla si ya está preparada. La instalación vacía ejecutada en entrega 1 se conserva como evidencia histórica; la aceptación de instalación actual corresponde a entrega 4. Los adaptadores CDP opcionales test:web y test:web:reservations requieren un endpoint local ya existente y no se ejecutaron en esta entrega; nunca lanzan navegador.
 
-- apps/api: rutas, sesiones, reglas, SQL transaccional y migración versionada.
-- apps/web: interfaz y conservación de intenciones pendientes.
-- scripts: configuración local, PostgreSQL, migración, seed, verificación e instalación.
-- sql/reconcile.sql: conciliación física/reservada preagregada en una instantánea consistente; el comando falla si detecta diferencias y no las corrige.
-- tests: reglas, seguridad e integración HTTP con PostgreSQL real.
-- docs: alcance, decisiones, estado y evidencias sanitizadas.
+## Estructura y documentación
 
-Las [reglas V1](docs/PROJECT_BRIEF.md) y las [decisiones y explicación práctica](docs/DECISIONS.md) distinguen lo implementado de lo planificado.
+apps/api contiene servicios transaccionales y migraciones; apps/web, pantallas y recuperación de intenciones; sql/reconcile.sql, conciliación; tests, reglas y pruebas HTTP/PostgreSQL; scripts, herramientas locales.
+
+Consulta [reglas V1](docs/PROJECT_BRIEF.md), [decisiones y explicación práctica](docs/DECISIONS.md) y [estado](docs/STATUS.md). Las evidencias de entregas [1](docs/evidencias/ENTREGA_1.md) y [2](docs/evidencias/ENTREGA_2.md) se conservan sin reescribir.

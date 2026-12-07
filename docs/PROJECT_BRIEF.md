@@ -10,13 +10,13 @@ Las cantidades son enteros de 1 a 1.000.000. Una reserva admite de 1 a 50 produc
 
 Las reservas nacen ACTIVAS y terminan CONFIRMADAS o CANCELADAS, sin reabrir ni editar cantidades. Cambiar una activa exige cancelar y crear otra. Repetir el mismo estado terminal devuelve éxito sin otro efecto; cruzar terminales devuelve 409. Confirmar ya consume stock y no exige otra salida manual.
 
-Movimientos y eventos conservan actor, fecha UTC, motivo y referencias de operación/reserva. Son inmutables. Una corrección futura compensa todo el original con signo opuesto, motivo obligatorio y referencia única. No se compensa otra compensación y siempre se respetan F y R. Compensar una salida de confirmación no reabre la reserva.
+Movimientos y eventos conservan actor, fecha UTC, motivo y referencias de operación/reserva. Son inmutables. Una corrección compensa todo el original con signo opuesto, motivo obligatorio y referencia única. No se compensa otra compensación y siempre se respetan F y R. Compensar una salida de confirmación no reabre la reserva.
 
 SKU se normaliza con trim y mayúsculas, es único y no reutilizable. Se conserva el SKU al editar un producto. No se borran productos. Solo se desactivan con F=R=0; se pueden reactivar. La historia sigue accesible. Editar catálogo no cambia saldos.
 
 ## Permisos
 
-Todos los roles consultan catálogo, F/R/D e historia del equipo. Operaciones mantiene catálogo y registra movimientos y futuras compensaciones, sin modificar reservas. Comercial crea reservas y confirma/cancela solo las propias, sin editar catálogo o movimientos. Administración reúne capacidades operativas y gestionará usuarios en entrega 3, conservando al menos un administrador activo. No hay registro público, SSO ni recuperación por correo.
+Todos los roles consultan catálogo, F/R/D e historia del equipo. Operaciones mantiene catálogo y registra movimientos y compensaciones, sin modificar reservas. Comercial crea reservas y confirma/cancela solo las propias, sin editar catálogo o movimientos. Administración reúne capacidades operativas y gestiona usuarios desde entrega 3, conservando al menos un administrador activo. No hay registro público, SSO ni recuperación por correo.
 
 ## Entregas y aceptación
 
@@ -29,8 +29,14 @@ La entrega 1 requiere recorrido React/API/PostgreSQL con 10 de entrada y 3 de sa
 
 La V1 completa exige 10/3/confirmación→7/0/7; cancelación exacta; veinte reservas de 2 sobre 10→cinco éxitos/quince conflictos; carrera confirmar/cancelar con un único terminal; reintentos sin duplicación; conciliación física y reservada; permisos, cantidades y estados válidos; correcciones trazables e instalación reproducible. Cierre en entrega 4.
 
-Fuera: pagos, facturación, transporte, varios almacenes, fracciones, lotes, series, expiración automática, confirmación parcial, integraciones, microservicios, colas, caché e infraestructura adicional. Las reservas activas y cancelación están implementadas en entrega 2. Confirmación, compensaciones y administración siguen planificadas para entrega 3.
+Fuera: pagos, facturación, transporte, varios almacenes, fracciones, lotes, series, expiración automática, confirmación parcial, integraciones, microservicios, colas, caché e infraestructura adicional. Las reservas activas y cancelación están implementadas en entrega 2. Confirmación, compensaciones y administración están implementadas y comprobadas en entrega 3.
 
 ## Aceptación de entrega 2
 
 Comprobadas creación/cancelación React–PostgreSQL, reserva multilínea atómica, 20×2 sobre 10 con cinco éxitos/quince conflictos, carrera salida/reserva con un único ganador, cancelaciones idempotentes, propiedad y roles vigentes, rollback, historia inmutable, límites y conciliación de ambas fuentes. Las 14 pruebas de regresión de entrega 1 se ejecutan junto a los 19 escenarios nuevos. Las limitaciones del puente de navegador se distinguen del resultado funcional en STATUS y evidencias.
+
+## Aceptación de entrega 3
+
+Comprobadas confirmación multilínea, una salida por línea, repetición sin efectos, compensación completa de entrada, salida manual y salida confirmada, accesos revocables y conciliación de saldos/trazas. Se ejecutaron 56 pruebas PostgreSQL y tres recorridos React mediante entrada nativa de Windows en la pestaña P12 existente, con SQL independiente. La garantía del último administrador se verificó entre dos instancias y con orden de llegada invertido. El puente Playwright sigue limitado; el método real queda documentado en STATUS y evidencias.
+
+La aceptación final de instalación y demostración de conjunto corresponde a entrega 4. La V1 sigue abierta.

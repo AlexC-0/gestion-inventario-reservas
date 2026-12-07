@@ -1,0 +1,1135 @@
+{
+  "project": "P12",
+  "delivery": 3,
+  "date": "2026-12-07T14:07:12.461Z",
+  "delivery3Verified": true,
+  "v1Closed": false,
+  "repository": {
+    "root": "C:/Users/kaosk/source/repos/gestion-inventario-reservas",
+    "branch": "main",
+    "historicalStartingCommit": "83a23169c6b453cd15c5287bda27f93f034bb650",
+    "observedHead": "83a23169c6b453cd15c5287bda27f93f034bb650",
+    "origin": "https://github.com/AlexC-0/gestion-inventario-reservas.git",
+    "localChanges": true,
+    "staging": false,
+    "publication": false
+  },
+  "environment": {
+    "platform": "win32",
+    "node": "v24.13.0",
+    "npm": "11.6.2",
+    "postgres": "18.7",
+    "development": "p12_dev",
+    "integration": "p12_test"
+  },
+  "commands": {
+    "verify": "passed",
+    "unit": {
+      "passed": 16,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 56,
+      "failed": 0,
+      "files": 8
+    },
+    "migrationRepeat": {
+      "applied": 0
+    },
+    "reconciliation": {
+      "products": 9,
+      "differences": 0,
+      "reconciled": true
+    },
+    "build": "passed",
+    "applicationRestart": "passed",
+    "audit": {
+      "vulnerabilities": 0
+    },
+    "editorial": "automated and contextual review passed"
+  },
+  "migration": {
+    "file": "apps/api/migrations/1796655600000_confirmation_access.sql",
+    "previousMigrationsUnchanged": true,
+    "comparison": "JSON de filas ordenadas por clave, seleccionando exactamente las columnas existentes antes de migrar",
+    "databases": [
+      {
+        "database": "p12_dev",
+        "preserved": true,
+        "tables": {
+          "resource_identity": {
+            "before": 1,
+            "after": 1,
+            "contentEqual": true
+          },
+          "users": {
+            "before": 3,
+            "after": 3,
+            "contentEqual": true
+          },
+          "sessions": {
+            "before": 3,
+            "after": 3,
+            "contentEqual": true
+          },
+          "products": {
+            "before": 7,
+            "after": 7,
+            "contentEqual": true
+          },
+          "stock": {
+            "before": 7,
+            "after": 7,
+            "contentEqual": true
+          },
+          "movements": {
+            "before": 8,
+            "after": 8,
+            "contentEqual": true
+          },
+          "operations": {
+            "before": 13,
+            "after": 13,
+            "contentEqual": true
+          },
+          "catalog_audit": {
+            "before": 7,
+            "after": 7,
+            "contentEqual": true
+          },
+          "reservations": {
+            "before": 3,
+            "after": 3,
+            "contentEqual": true
+          },
+          "reservation_lines": {
+            "before": 5,
+            "after": 5,
+            "contentEqual": true
+          },
+          "reservation_events": {
+            "before": 5,
+            "after": 5,
+            "contentEqual": true
+          }
+        },
+        "origins": [
+          {
+            "origin": "MANUAL",
+            "count": 8
+          }
+        ]
+      },
+      {
+        "database": "p12_test",
+        "preserved": true,
+        "tables": {
+          "resource_identity": {
+            "before": 1,
+            "after": 1,
+            "contentEqual": true
+          },
+          "users": {
+            "before": 6,
+            "after": 6,
+            "contentEqual": true
+          },
+          "sessions": {
+            "before": 56,
+            "after": 56,
+            "contentEqual": true
+          },
+          "products": {
+            "before": 203,
+            "after": 203,
+            "contentEqual": true
+          },
+          "stock": {
+            "before": 203,
+            "after": 203,
+            "contentEqual": true
+          },
+          "movements": {
+            "before": 323,
+            "after": 323,
+            "contentEqual": true
+          },
+          "operations": {
+            "before": 469,
+            "after": 469,
+            "contentEqual": true
+          },
+          "catalog_audit": {
+            "before": 224,
+            "after": 224,
+            "contentEqual": true
+          },
+          "reservations": {
+            "before": 103,
+            "after": 103,
+            "contentEqual": true
+          },
+          "reservation_lines": {
+            "before": 179,
+            "after": 179,
+            "contentEqual": true
+          },
+          "reservation_events": {
+            "before": 128,
+            "after": 128,
+            "contentEqual": true
+          }
+        },
+        "origins": [
+          {
+            "origin": "MANUAL",
+            "count": 323
+          }
+        ]
+      }
+    ]
+  },
+  "concurrency": {
+    "doubleConfirmation": {
+      "connectionsObserved": 2,
+      "distinctProcesses": 2,
+      "waitEvents": [
+        "transactionid",
+        "tuple"
+      ],
+      "statuses": [
+        200,
+        200
+      ]
+    },
+    "sameKeyConfirmation": {
+      "connectionsObserved": 2,
+      "distinctProcesses": 2,
+      "waitEvents": [
+        "transactionid"
+      ],
+      "restart": true
+    },
+    "confirmCancel": [
+      {
+        "connectionsObserved": 2,
+        "distinctProcesses": 2,
+        "waitEvents": [
+          "transactionid",
+          "tuple"
+        ],
+        "statuses": [
+          409,
+          200
+        ],
+        "terminal": "CANCELLED"
+      },
+      {
+        "connectionsObserved": 2,
+        "distinctProcesses": 2,
+        "waitEvents": [
+          "tuple",
+          "transactionid"
+        ],
+        "statuses": [
+          200,
+          409
+        ],
+        "terminal": "CANCELLED"
+      }
+    ],
+    "compensation": {
+      "connectionsObserved": 2,
+      "distinctProcesses": 2,
+      "waitEvents": [
+        "transactionid",
+        "tuple"
+      ],
+      "statuses": [
+        201,
+        409
+      ]
+    },
+    "lastAdmin": [
+      {
+        "connectionsObserved": 2,
+        "distinctProcesses": 2,
+        "waitEvents": [
+          "advisory"
+        ],
+        "instances": [
+          "p12-d3-access",
+          "p12-d3-access-second"
+        ],
+        "statuses": [
+          200,
+          409
+        ],
+        "remainingActiveAdmins": 1,
+        "error": "LAST_ACTIVE_ADMIN"
+      },
+      {
+        "connectionsObserved": 2,
+        "distinctProcesses": 2,
+        "waitEvents": [
+          "advisory"
+        ],
+        "instances": [
+          "p12-d3-access",
+          "p12-d3-access-second"
+        ],
+        "statuses": [
+          200,
+          409
+        ],
+        "remainingActiveAdmins": 1,
+        "error": "LAST_ACTIVE_ADMIN"
+      }
+    ]
+  },
+  "databaseConstraints": [
+    {
+      "code": "23505",
+      "constraint": "movement_one_compensation"
+    },
+    {
+      "code": "23505",
+      "constraint": "movement_one_confirmation"
+    },
+    {
+      "code": "23503",
+      "constraint": "confirmation_line_reference"
+    },
+    {
+      "code": "23503",
+      "constraint": "compensation_original_reference"
+    },
+    {
+      "code": "23514",
+      "constraint": "movement_source"
+    },
+    {
+      "code": "23514",
+      "constraint": "reservation_confirmation_metadata"
+    }
+  ],
+  "security": {
+    "password": "scrypt N=131072 r=8 p=1; maxmem=256MiB; random salt",
+    "revocation": "role, activation and password changes revoke sessions atomically with audit",
+    "sessionAfterUserLock": 401,
+    "oldPasswordConcurrentLogin": 401,
+    "credentialsInBrowserStorage": false,
+    "credentialsInAudit": false
+  },
+  "browser": {
+    "method": "Windows UI Automation; ratón Win32 y SendInput/SendKeys, sin eventos DOM ni Playwright",
+    "existingProjectWindowOnly": true,
+    "newBrowserWindows": false,
+    "playwrightExecution": false,
+    "domEvents": false,
+    "limitation": "Playwright bridge could not be rebound with verified window; native Windows automation used",
+    "workflows": [
+      "Commercial: multiline reserve and confirm",
+      "Operations: compensate confirmation output and reconcile",
+      "Administration: create account, change own role, observe logout and new role"
+    ],
+    "reservation": "ed26c315-9fa9-47b8-8974-fd338b2b906b",
+    "status": "CONFIRMED",
+    "confirmationOutputs": 2,
+    "compensations": 1,
+    "finalBalances": [
+      {
+        "productId": "9e6f33c7-8742-4b9f-abf1-c7d49d08ad4b",
+        "physical": 10,
+        "reserved": 0,
+        "available": 10
+      },
+      {
+        "productId": "fd04f759-366d-4ebd-b432-e28779f811de",
+        "physical": 6,
+        "reserved": 0,
+        "available": 6
+      }
+    ],
+    "access": {
+      "role": "SALES",
+      "sessionsImmediatelyAfterRevocation": 0,
+      "auditActions": [
+        "CREATED",
+        "UPDATED"
+      ],
+      "newRoleVerified": {
+        "adminNavigationAbsent": true,
+        "reconciliationNavigationAbsent": true,
+        "role": "SALES"
+      }
+    }
+  },
+  "hashCriteria": {
+    "sha256": "exact local file bytes; no normalization",
+    "lfSha256": "valid UTF-8 without NUL only; replace CRLF with LF; preserve BOM, spaces, Unicode and isolated CR",
+    "historicalEvidence": "unchanged; original criteria retained",
+    "build": "exact bytes of generated and served resources"
+  },
+  "lockfile": {
+    "changedDependencies": false,
+    "localLfMatchesHead": true
+  },
+  "sources": [
+    {
+      "path": ".env.example",
+      "bytes": 948,
+      "sha256": "e80f2b6753cdf6993be226632bb3177c43450e168eef79689ccbee58417a83b5",
+      "lfSha256": "e80f2b6753cdf6993be226632bb3177c43450e168eef79689ccbee58417a83b5"
+    },
+    {
+      "path": ".gitattributes",
+      "bytes": 19,
+      "sha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+      "lfSha256": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 110,
+      "sha256": "d3fa271bb5bf61269d873782c919529a8cb1ebba808be3d388e51a0e2c6a9829",
+      "lfSha256": "d3fa271bb5bf61269d873782c919529a8cb1ebba808be3d388e51a0e2c6a9829"
+    },
+    {
+      "path": ".npmrc",
+      "bytes": 16,
+      "sha256": "be85cc462e740587626bbcbb1c3ed1c40b26e62ec072e8cbd2768f23915c28e6",
+      "lfSha256": "be85cc462e740587626bbcbb1c3ed1c40b26e62ec072e8cbd2768f23915c28e6"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 4207,
+      "sha256": "ad30e1da626078c2bfa1beff561f5e55e440056ec1509ec694b62f7605c23e60",
+      "lfSha256": "5e6d55fe313e34f94051cde6a5c32ecf3be49c66f99a04e53e138c536236d637"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8635,
+      "sha256": "defa69aa8eee81fc3f77e2ee4a658ee87f5d23a0427cba1c7e9ce242be0d6d7d",
+      "lfSha256": "defa69aa8eee81fc3f77e2ee4a658ee87f5d23a0427cba1c7e9ce242be0d6d7d"
+    },
+    {
+      "path": "apps/api/migrations/1796634000000_inventory.sql",
+      "bytes": 4382,
+      "sha256": "c3ab448c1bf81b6873fc324b54be62427eeaad9d0296c6302d1f519386799f5f",
+      "lfSha256": "c3ab448c1bf81b6873fc324b54be62427eeaad9d0296c6302d1f519386799f5f"
+    },
+    {
+      "path": "apps/api/migrations/1796648400000_reservations.sql",
+      "bytes": 2316,
+      "sha256": "6bbc59c110b7d37f21c26f1641c75a891634a32cb24c4e2a92ea0641cd129cf8",
+      "lfSha256": "6bbc59c110b7d37f21c26f1641c75a891634a32cb24c4e2a92ea0641cd129cf8"
+    },
+    {
+      "path": "apps/api/migrations/1796655600000_confirmation_access.sql",
+      "bytes": 3111,
+      "sha256": "f9f9a1dea4fdf85a80d5c724bab287c461c919695839e1aef0b65ccc463732e3",
+      "lfSha256": "f9f9a1dea4fdf85a80d5c724bab287c461c919695839e1aef0b65ccc463732e3"
+    },
+    {
+      "path": "apps/api/package.json",
+      "bytes": 433,
+      "sha256": "7954da5f401f4e1d1351f009e16f2d0d3667e2de8483c6514fa9369b77d51321",
+      "lfSha256": "7954da5f401f4e1d1351f009e16f2d0d3667e2de8483c6514fa9369b77d51321"
+    },
+    {
+      "path": "apps/api/src/access/routes.ts",
+      "bytes": 3404,
+      "sha256": "9868747a5daf4b7d816049ba0d752933525704773ca1cd6ea5d05707895844fa",
+      "lfSha256": "9868747a5daf4b7d816049ba0d752933525704773ca1cd6ea5d05707895844fa"
+    },
+    {
+      "path": "apps/api/src/access/service.ts",
+      "bytes": 4487,
+      "sha256": "46eeb48842173fef706047636c2bb6cb22ee0d219f24a8bc8046de07a41cf6bd",
+      "lfSha256": "46eeb48842173fef706047636c2bb6cb22ee0d219f24a8bc8046de07a41cf6bd"
+    },
+    {
+      "path": "apps/api/src/app.ts",
+      "bytes": 6770,
+      "sha256": "b0e490489e72e98edbef90049fe660fce35262a3664602218510ef52e6fe3308",
+      "lfSha256": "b0e490489e72e98edbef90049fe660fce35262a3664602218510ef52e6fe3308"
+    },
+    {
+      "path": "apps/api/src/auth/current-actor.ts",
+      "bytes": 1051,
+      "sha256": "9ca3501c1295b5a087173c47684d369bd8fd2dee0fa194c8a8be8a34caa7153a",
+      "lfSha256": "9ca3501c1295b5a087173c47684d369bd8fd2dee0fa194c8a8be8a34caa7153a"
+    },
+    {
+      "path": "apps/api/src/auth/password.ts",
+      "bytes": 1007,
+      "sha256": "b84277b34f2d3310568f509dc418ec7918c7f3d053fa14fef6c4eaa7f924026c",
+      "lfSha256": "b84277b34f2d3310568f509dc418ec7918c7f3d053fa14fef6c4eaa7f924026c"
+    },
+    {
+      "path": "apps/api/src/auth/session.ts",
+      "bytes": 2028,
+      "sha256": "f7827fb2b27b88e4abb6f745a33be1f16938621ad7edcc3118e33d83e7b8d6cb",
+      "lfSha256": "f7827fb2b27b88e4abb6f745a33be1f16938621ad7edcc3118e33d83e7b8d6cb"
+    },
+    {
+      "path": "apps/api/src/config.ts",
+      "bytes": 1139,
+      "sha256": "fd503fe6504b370e44fef1b96032c1b325f92441aa18d743398d2adfb99ca633",
+      "lfSha256": "fd503fe6504b370e44fef1b96032c1b325f92441aa18d743398d2adfb99ca633"
+    },
+    {
+      "path": "apps/api/src/db.ts",
+      "bytes": 979,
+      "sha256": "91dc969efc89121102cd2e9a675e4131211b180a024e41d39ac0d832403bdfa7",
+      "lfSha256": "91dc969efc89121102cd2e9a675e4131211b180a024e41d39ac0d832403bdfa7"
+    },
+    {
+      "path": "apps/api/src/errors.ts",
+      "bytes": 304,
+      "sha256": "3ac3a0de61f6de48e0ff9e8afde1b6105197aadfc9ac0a805d968d532dc77a55",
+      "lfSha256": "3ac3a0de61f6de48e0ff9e8afde1b6105197aadfc9ac0a805d968d532dc77a55"
+    },
+    {
+      "path": "apps/api/src/inventory/compensation.ts",
+      "bytes": 3115,
+      "sha256": "cd083b84c4399cfe0d9b0a0b48f52b528ed49dcf32304bf5af2de285763a3d36",
+      "lfSha256": "cd083b84c4399cfe0d9b0a0b48f52b528ed49dcf32304bf5af2de285763a3d36"
+    },
+    {
+      "path": "apps/api/src/inventory/routes.ts",
+      "bytes": 4387,
+      "sha256": "56c7a7a932b514bf87f703f64c32dd8ab5397697b3a110962f99c46c92666b25",
+      "lfSha256": "56c7a7a932b514bf87f703f64c32dd8ab5397697b3a110962f99c46c92666b25"
+    },
+    {
+      "path": "apps/api/src/inventory/rules.ts",
+      "bytes": 1407,
+      "sha256": "a14112cdcea6bc6df378de572aaf8ac0d3d727f01d2f51736aab51c741152499",
+      "lfSha256": "a14112cdcea6bc6df378de572aaf8ac0d3d727f01d2f51736aab51c741152499"
+    },
+    {
+      "path": "apps/api/src/inventory/service.ts",
+      "bytes": 5404,
+      "sha256": "3e46d779427d884e3620801ec526d77ab2fc71cb2fec6dc68d6de1ea5c55b936",
+      "lfSha256": "3e46d779427d884e3620801ec526d77ab2fc71cb2fec6dc68d6de1ea5c55b936"
+    },
+    {
+      "path": "apps/api/src/operations.ts",
+      "bytes": 1426,
+      "sha256": "239b9e3324337546e8fbf59c4a3376d8946874c9f1ab61468204f94c106ec0ec",
+      "lfSha256": "239b9e3324337546e8fbf59c4a3376d8946874c9f1ab61468204f94c106ec0ec"
+    },
+    {
+      "path": "apps/api/src/reconciliation.ts",
+      "bytes": 1919,
+      "sha256": "ed5b1efb994d875e5046f9bd5bc4c83e7e73e05899e83c73084a5c5dc157c9e8",
+      "lfSha256": "ed5b1efb994d875e5046f9bd5bc4c83e7e73e05899e83c73084a5c5dc157c9e8"
+    },
+    {
+      "path": "apps/api/src/reservations/routes.ts",
+      "bytes": 3283,
+      "sha256": "ff91f5d43299509c7e7a8a8dcaf4e4e036b3dedfdd52baf5f9224c5d92f6a55f",
+      "lfSha256": "ff91f5d43299509c7e7a8a8dcaf4e4e036b3dedfdd52baf5f9224c5d92f6a55f"
+    },
+    {
+      "path": "apps/api/src/reservations/rules.ts",
+      "bytes": 1540,
+      "sha256": "1163c1354c4f41254682440a6062d8fc75e0b89d0d5e3e7301c987d17425d557",
+      "lfSha256": "1163c1354c4f41254682440a6062d8fc75e0b89d0d5e3e7301c987d17425d557"
+    },
+    {
+      "path": "apps/api/src/reservations/service.ts",
+      "bytes": 11174,
+      "sha256": "47f2dde8f4e0f44ce946b4f2a006abcf5016cc6cdeb0e23c96e79b294c9b4a1f",
+      "lfSha256": "2e825cc8712740f38269e3277d075da2375889091ec81329fd32935871a231d6"
+    },
+    {
+      "path": "apps/api/src/runtime-identity.ts",
+      "bytes": 2207,
+      "sha256": "2b77b936c55caf06af3244c473ce6c82c822119e98d044a245851fa1e329f07b",
+      "lfSha256": "2b77b936c55caf06af3244c473ce6c82c822119e98d044a245851fa1e329f07b"
+    },
+    {
+      "path": "apps/api/src/server.ts",
+      "bytes": 785,
+      "sha256": "e7055cbdbf53f05cf505c40e12b0696c527e97b3d2a94baf1340662a30971ab1",
+      "lfSha256": "e7055cbdbf53f05cf505c40e12b0696c527e97b3d2a94baf1340662a30971ab1"
+    },
+    {
+      "path": "apps/api/tsconfig.json",
+      "bytes": 249,
+      "sha256": "8356432d720a8927f69f09c6ebfc8316f55cf58035b58664ee275a89b8bd5093",
+      "lfSha256": "8356432d720a8927f69f09c6ebfc8316f55cf58035b58664ee275a89b8bd5093"
+    },
+    {
+      "path": "apps/web/index.html",
+      "bytes": 367,
+      "sha256": "d237e173c6fedcf9ef6f1bb3b23bb22965faac2a30986d7952fdc0530e4c1375",
+      "lfSha256": "d237e173c6fedcf9ef6f1bb3b23bb22965faac2a30986d7952fdc0530e4c1375"
+    },
+    {
+      "path": "apps/web/package.json",
+      "bytes": 358,
+      "sha256": "a249b5946e84db3aa7c6c13ff378f9ccfb43fd903d388dd1966d4dc147cc43d0",
+      "lfSha256": "a249b5946e84db3aa7c6c13ff378f9ccfb43fd903d388dd1966d4dc147cc43d0"
+    },
+    {
+      "path": "apps/web/public/favicon.svg",
+      "bytes": 272,
+      "sha256": "fb779a33faa6e0f79692a8fd832d8d07325a087519aaa0d465f80da681994c88",
+      "lfSha256": "fb779a33faa6e0f79692a8fd832d8d07325a087519aaa0d465f80da681994c88"
+    },
+    {
+      "path": "apps/web/src/App.tsx",
+      "bytes": 18216,
+      "sha256": "5f813d45bdf93a4fca82a56301a24a81a46171922a889e62f5fb2cc78eeb9cf5",
+      "lfSha256": "a85fd1744683cdfa6b9a8882468721a10bfcbe04a292c70ca58949fa6e44109c"
+    },
+    {
+      "path": "apps/web/src/Compensation.tsx",
+      "bytes": 3253,
+      "sha256": "e22277da9402e1d6ac753abff344cfb8f3bbcf56654003e5d481c6dcf56cd1e8",
+      "lfSha256": "75e18f1764aea9ae5e3f02eb1d58e7953f472e9eef48e6b66cd8683c7611fe9a"
+    },
+    {
+      "path": "apps/web/src/Reconciliation.tsx",
+      "bytes": 2319,
+      "sha256": "0fdde2ffd80a3dbf23aaa633546645f7d94d9ac2fdeac954b553d2c4a859faa4",
+      "lfSha256": "0fdde2ffd80a3dbf23aaa633546645f7d94d9ac2fdeac954b553d2c4a859faa4"
+    },
+    {
+      "path": "apps/web/src/Reservations.tsx",
+      "bytes": 17162,
+      "sha256": "2962cc453421b446496c86a3119015959669da99a9071cdd35cd0ca46d50d395",
+      "lfSha256": "c66ab9ad82b62455c523641d2c4bfdba3fdf81f05047536c95d1eabac0a90d98"
+    },
+    {
+      "path": "apps/web/src/Users.tsx",
+      "bytes": 7632,
+      "sha256": "95e18f9970a95e6f9ab31490f647ba4903a9915ca2c288701efbcb6ab64f84ff",
+      "lfSha256": "3f93bcda7e1b13e7b0f26e37c27abfa623959c613a304920e350210a22a22d09"
+    },
+    {
+      "path": "apps/web/src/api.ts",
+      "bytes": 1002,
+      "sha256": "e39d95b57cce25b4c0bf123c568cb838c221ea126564add1825e365de916ce27",
+      "lfSha256": "0fcdbca9e3bdad65936291c48e24e1f868266b34eacd531b7c24cfd6b59bad51"
+    },
+    {
+      "path": "apps/web/src/main.tsx",
+      "bytes": 223,
+      "sha256": "bc696d1834edd32f8295dc111d05cd768868be493112612727669a08e201ab1b",
+      "lfSha256": "bc696d1834edd32f8295dc111d05cd768868be493112612727669a08e201ab1b"
+    },
+    {
+      "path": "apps/web/src/reservation-pending.ts",
+      "bytes": 1979,
+      "sha256": "6d173c214b6e3ceebefddf5cdcad79f87893e576f71636f34499a0504f2769b0",
+      "lfSha256": "9ac957f05c8f9a413558d5e6816e800a53d53d928a18f54a1deeb8300e01e9d0"
+    },
+    {
+      "path": "apps/web/src/style.css",
+      "bytes": 8268,
+      "sha256": "d05f06df9c5126984e0473ce84a96d08670af2df12d51100bba01e2fa6556388",
+      "lfSha256": "d05f06df9c5126984e0473ce84a96d08670af2df12d51100bba01e2fa6556388"
+    },
+    {
+      "path": "apps/web/src/types.ts",
+      "bytes": 219,
+      "sha256": "89b67e2eb654a2f4a3c5a7749d145bf8354bcb32fb0db90b9dcb6ac3013b40f6",
+      "lfSha256": "89b67e2eb654a2f4a3c5a7749d145bf8354bcb32fb0db90b9dcb6ac3013b40f6"
+    },
+    {
+      "path": "apps/web/tsconfig.json",
+      "bytes": 337,
+      "sha256": "197fc5285c435fa67e7e4f4f3875a8141681b789b55cdd5c20c9105630150588",
+      "lfSha256": "197fc5285c435fa67e7e4f4f3875a8141681b789b55cdd5c20c9105630150588"
+    },
+    {
+      "path": "apps/web/vite.config.ts",
+      "bytes": 242,
+      "sha256": "5fd381c7e976473ccf57473eeee864589cdd863a1acbe3ee77b1bccb71c2c47a",
+      "lfSha256": "5fd381c7e976473ccf57473eeee864589cdd863a1acbe3ee77b1bccb71c2c47a"
+    },
+    {
+      "path": "docs/DECISIONS.md",
+      "bytes": 18854,
+      "sha256": "60c2160c50297839195dac8bee1fc2db66c2a02d4126a0bc6cccebdfe3787d11",
+      "lfSha256": "097b02104fbab90b6116a62a4c69398b284c6da4c967d9d77f69377ad2fa29d7"
+    },
+    {
+      "path": "docs/PROJECT_BRIEF.md",
+      "bytes": 5065,
+      "sha256": "d71139e952a464af9583167976d679133c043b694b393e6d8bf34ea417ff01f1",
+      "lfSha256": "b6d5179160dea62b6d0b51eb12dd939ed7f7fbe9ca9e88b0e3b2a7cd2a708527"
+    },
+    {
+      "path": "docs/STATUS.md",
+      "bytes": 4756,
+      "sha256": "1500bebc2d80fafa5adbf2acb7696103899aaf339b4ad482f25d90fae2cf9587",
+      "lfSha256": "1500bebc2d80fafa5adbf2acb7696103899aaf339b4ad482f25d90fae2cf9587"
+    },
+    {
+      "path": "docs/evidencias/ENTREGA_3.md",
+      "bytes": 7353,
+      "sha256": "e4f1fb967e3b269d3a9fad09cfc441b4dbfeb9c5c9b815cd398663b104762159",
+      "lfSha256": "e4f1fb967e3b269d3a9fad09cfc441b4dbfeb9c5c9b815cd398663b104762159"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "bytes": 417,
+      "sha256": "490ca324463c0d1ae48531699019438719b5a64830dbd1153b6451a42ebdb860",
+      "lfSha256": "490ca324463c0d1ae48531699019438719b5a64830dbd1153b6451a42ebdb860"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 182757,
+      "sha256": "fcdd7c7ff67bf5a0cab5e6243d3f3221bf6be5540ac6fdb1e4f2f7448758812b",
+      "lfSha256": "f28c5aa02b09738e5e6f72feb949e39a71eb9684f2283c42c8e0152828d280dc"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3305,
+      "sha256": "b4698a68f2acdd28706b9cedffebf69ab8d57609947f78d57ad18522822d0fac",
+      "lfSha256": "96d74aa885f61fb34c9f5727f014eb14d001227d58ef93d4082125b83227f977"
+    },
+    {
+      "path": "scripts/bootstrap.ts",
+      "bytes": 1763,
+      "sha256": "47babf76c9e55115f4314bd406718aa8066cf942e5955bda7dfdca1022d8f05e",
+      "lfSha256": "47babf76c9e55115f4314bd406718aa8066cf942e5955bda7dfdca1022d8f05e"
+    },
+    {
+      "path": "scripts/browser-reservations.mjs",
+      "bytes": 5774,
+      "sha256": "57b12480d8b9e336c84cc3bb9a9b3f9566ea845327d883fe3492a8098bdee636",
+      "lfSha256": "57b12480d8b9e336c84cc3bb9a9b3f9566ea845327d883fe3492a8098bdee636"
+    },
+    {
+      "path": "scripts/browser-scenario.mjs",
+      "bytes": 3697,
+      "sha256": "f7f78d1cf4a59a0a168abae82e65cfc5e7209885d1480f6f94e20678193a92c2",
+      "lfSha256": "f7f78d1cf4a59a0a168abae82e65cfc5e7209885d1480f6f94e20678193a92c2"
+    },
+    {
+      "path": "scripts/clean-install.ts",
+      "bytes": 2485,
+      "sha256": "56ae9a96ce7ec409a3e2a5239dc532ed7bad1935d12deb7643ae94d14690a7f5",
+      "lfSha256": "56ae9a96ce7ec409a3e2a5239dc532ed7bad1935d12deb7643ae94d14690a7f5"
+    },
+    {
+      "path": "scripts/configure-local.mjs",
+      "bytes": 922,
+      "sha256": "8b7eff897ed184a49ec45618eeeafe80e0a016218ff7298f3a302015076c3fea",
+      "lfSha256": "8b7eff897ed184a49ec45618eeeafe80e0a016218ff7298f3a302015076c3fea"
+    },
+    {
+      "path": "scripts/dev.mjs",
+      "bytes": 491,
+      "sha256": "bd57c7c87ae5cffc957587d734d722e277a617b9a932fad849232e4f2bd95638",
+      "lfSha256": "bd57c7c87ae5cffc957587d734d722e277a617b9a932fad849232e4f2bd95638"
+    },
+    {
+      "path": "scripts/extract-postgres.ps1",
+      "bytes": 1088,
+      "sha256": "6f00c2db177e7d62144cbf7559942af2010a061ff4199f78b5ace0d939538891",
+      "lfSha256": "6f00c2db177e7d62144cbf7559942af2010a061ff4199f78b5ace0d939538891"
+    },
+    {
+      "path": "scripts/migrate.ts",
+      "bytes": 157,
+      "sha256": "13e32be04dc4e7cf15928671a9590c6a0dff6f187bafec68b3a75c7fa845c2aa",
+      "lfSha256": "13e32be04dc4e7cf15928671a9590c6a0dff6f187bafec68b3a75c7fa845c2aa"
+    },
+    {
+      "path": "scripts/migration.ts",
+      "bytes": 1205,
+      "sha256": "cee9afecf6f35fd4caa709c576db98f0a072628792576098bad8eaaaf2b143fb",
+      "lfSha256": "cee9afecf6f35fd4caa709c576db98f0a072628792576098bad8eaaaf2b143fb"
+    },
+    {
+      "path": "scripts/postgres.mjs",
+      "bytes": 3946,
+      "sha256": "2840cf621205fe3c25cb9535eabbc014729398dbe9f7980dba67cb1bca19fe39",
+      "lfSha256": "2840cf621205fe3c25cb9535eabbc014729398dbe9f7980dba67cb1bca19fe39"
+    },
+    {
+      "path": "scripts/prepare-reservation-web.ts",
+      "bytes": 2021,
+      "sha256": "f59bec226fd50264bfd1ad1e4a8a56051f3fcd46e973959ed2138de241e13125",
+      "lfSha256": "f59bec226fd50264bfd1ad1e4a8a56051f3fcd46e973959ed2138de241e13125"
+    },
+    {
+      "path": "scripts/prepare-test.ts",
+      "bytes": 567,
+      "sha256": "a22640c715fb4dcae0056ceefde8cf06ec2f3492987e88b86df5ba0ad8651ae7",
+      "lfSha256": "a22640c715fb4dcae0056ceefde8cf06ec2f3492987e88b86df5ba0ad8651ae7"
+    },
+    {
+      "path": "scripts/reconcile.ts",
+      "bytes": 707,
+      "sha256": "8632abcf5613d9909c7b8832d93cb2f35e770e1a044284f4aa677ccf5ccf51dc",
+      "lfSha256": "8632abcf5613d9909c7b8832d93cb2f35e770e1a044284f4aa677ccf5ccf51dc"
+    },
+    {
+      "path": "scripts/review.mjs",
+      "bytes": 1226,
+      "sha256": "a070db9d84ddb75094a111034fb2ed93c56d8d18c9c8730a8351011c1c544d95",
+      "lfSha256": "a070db9d84ddb75094a111034fb2ed93c56d8d18c9c8730a8351011c1c544d95"
+    },
+    {
+      "path": "scripts/seed-data.ts",
+      "bytes": 2093,
+      "sha256": "fa6cae675f97e2826abed3ea4524e1c08b333d6178204a7caf89559efce26bf4",
+      "lfSha256": "fa6cae675f97e2826abed3ea4524e1c08b333d6178204a7caf89559efce26bf4"
+    },
+    {
+      "path": "scripts/seed.ts",
+      "bytes": 471,
+      "sha256": "0310abcbc1db77ba65af923cc85b9a4664f0860afca116b5e92b505ab96b61be",
+      "lfSha256": "0310abcbc1db77ba65af923cc85b9a4664f0860afca116b5e92b505ab96b61be"
+    },
+    {
+      "path": "scripts/server-control.mjs",
+      "bytes": 2622,
+      "sha256": "4981397c646c75e40c7c7bd259b35774fd0104314a6ebb1d79ba4e85378da5b7",
+      "lfSha256": "4981397c646c75e40c7c7bd259b35774fd0104314a6ebb1d79ba4e85378da5b7"
+    },
+    {
+      "path": "scripts/test-database.ts",
+      "bytes": 617,
+      "sha256": "333f088cd86e71fbe26de2e4546f28d9ab9a29ae65c68628765c794bc39faf16",
+      "lfSha256": "333f088cd86e71fbe26de2e4546f28d9ab9a29ae65c68628765c794bc39faf16"
+    },
+    {
+      "path": "scripts/web-test.mjs",
+      "bytes": 1862,
+      "sha256": "dfa876bbf9107eba138287706aca92c3e88cca463918565cc86b5953e5843c13",
+      "lfSha256": "dfa876bbf9107eba138287706aca92c3e88cca463918565cc86b5953e5843c13"
+    },
+    {
+      "path": "sql/reconcile.sql",
+      "bytes": 4248,
+      "sha256": "3e2ee44d564e56368af31574dca0f9977b9514c4cde34f31ba034881ec43d9db",
+      "lfSha256": "3e2ee44d564e56368af31574dca0f9977b9514c4cde34f31ba034881ec43d9db"
+    },
+    {
+      "path": "tests/integration/access.test.ts",
+      "bytes": 14104,
+      "sha256": "6c1613ece6c6d4a3dd2ce5e2a7eaa7a045c379d7a27337d7dd1273aa46dcb7a6",
+      "lfSha256": "106bd751528242b348d45b4cdcdf22aef6aea824dd76d05904ac85d0e736aae0"
+    },
+    {
+      "path": "tests/integration/confirmation-compensation.test.ts",
+      "bytes": 17130,
+      "sha256": "90d0bf1c701679b9f7175f1017c0d2788db572347de5dc44a211dc020738a26f",
+      "lfSha256": "0c02dfd6c5224f82e96c276d30e021b54a43b484703b7025d3c147e6cf32d253"
+    },
+    {
+      "path": "tests/integration/delivery3-fixtures.ts",
+      "bytes": 6182,
+      "sha256": "58f2ac32877e4f6a4737edf5420c6a2d801cba6c208152f61e30dc24814e5ec5",
+      "lfSha256": "58f2ac32877e4f6a4737edf5420c6a2d801cba6c208152f61e30dc24814e5ec5"
+    },
+    {
+      "path": "tests/integration/inventory.test.ts",
+      "bytes": 22691,
+      "sha256": "46fe9175c6abbf7fe80e065a996a87f50b558f781ec5f300fb795f268d3a88d7",
+      "lfSha256": "46fe9175c6abbf7fe80e065a996a87f50b558f781ec5f300fb795f268d3a88d7"
+    },
+    {
+      "path": "tests/integration/reservations.test.ts",
+      "bytes": 30811,
+      "sha256": "dd8f02397741620dbaf65517719d23f90019edcd18f1c79affe3bc87705df317",
+      "lfSha256": "a7fd3da12eb663f77a1751956d8d1b42fe31c29bbcd77aef3ea299fe9ee8ecdf"
+    },
+    {
+      "path": "tests/unit/reservations.test.ts",
+      "bytes": 3950,
+      "sha256": "7f1de0dad351c7032372076176d3888054540bbf49013b5eb2eca364ad1b4ce2",
+      "lfSha256": "384f6072740c3fb81ad9583b3285450284d3c63e322ab356af0ff6a4ebc88e6a"
+    },
+    {
+      "path": "tests/unit/rules.test.ts",
+      "bytes": 1533,
+      "sha256": "453e522dc2d3db41c8b5c6555ffd0dce707ed1d3ab4731a0fea924bab5a85728",
+      "lfSha256": "453e522dc2d3db41c8b5c6555ffd0dce707ed1d3ab4731a0fea924bab5a85728"
+    },
+    {
+      "path": "tests/unit/security.test.ts",
+      "bytes": 1463,
+      "sha256": "4fb378f093ae4e2cd3aa551cd4300b5b2ed10bfc9f97c4f33d086e95b8046e4a",
+      "lfSha256": "4fb378f093ae4e2cd3aa551cd4300b5b2ed10bfc9f97c4f33d086e95b8046e4a"
+    },
+    {
+      "path": "tsconfig.base.json",
+      "bytes": 212,
+      "sha256": "56c6c8b30d81222f262c3f645443d3ae6baf5b49f3e4507f3827a00779caf14d",
+      "lfSha256": "56c6c8b30d81222f262c3f645443d3ae6baf5b49f3e4507f3827a00779caf14d"
+    },
+    {
+      "path": "tsconfig.tools.json",
+      "bytes": 264,
+      "sha256": "68d1c17159b00b097cc2ec145be07349660f4934c2541c978fa4225bd808bb73",
+      "lfSha256": "68d1c17159b00b097cc2ec145be07349660f4934c2541c978fa4225bd808bb73"
+    },
+    {
+      "path": "vitest.config.ts",
+      "bytes": 226,
+      "sha256": "7d69047ab5d547a55e487647831deafe5387aba66b66171714a8946b98e2b75d",
+      "lfSha256": "7d69047ab5d547a55e487647831deafe5387aba66b66171714a8946b98e2b75d"
+    },
+    {
+      "path": "vitest.integration.config.ts",
+      "bytes": 371,
+      "sha256": "54189fc6a9e3040c53da54835c8ff3fc08372f003bf6664df41bc79ca0edde72",
+      "lfSha256": "54189fc6a9e3040c53da54835c8ff3fc08372f003bf6664df41bc79ca0edde72"
+    }
+  ],
+  "builds": [
+    {
+      "path": "apps/api/dist/access/routes.js",
+      "bytes": 3435,
+      "sha256": "8fd25ec1ad30d56f8e4cb08896faf3d1073b78bd34ac9476713e2081730a1855"
+    },
+    {
+      "path": "apps/api/dist/access/service.js",
+      "bytes": 4358,
+      "sha256": "1d6eb481c2af05fd3f0aac6ea4e5a30864efc2e490659df395793ab2ab045e31"
+    },
+    {
+      "path": "apps/api/dist/app.js",
+      "bytes": 7685,
+      "sha256": "e667d177b9aa0305e0b9c0b1fa639f1d5cc3dd777b9855e1edd91f23007b482e"
+    },
+    {
+      "path": "apps/api/dist/auth/current-actor.js",
+      "bytes": 940,
+      "sha256": "abfd7c2f5e52599817cfeceb0e0737560d04e0fa9dc695d71bf6056366dd29f5"
+    },
+    {
+      "path": "apps/api/dist/auth/password.js",
+      "bytes": 999,
+      "sha256": "b289fd173799967317ac0630fbb69bebea236c59b1d7c479b1d19a30104b8917"
+    },
+    {
+      "path": "apps/api/dist/auth/session.js",
+      "bytes": 1681,
+      "sha256": "0584fca448effafbad73154a7d49e19f1582f1c5261eca218f0af50ae9c8a7a6"
+    },
+    {
+      "path": "apps/api/dist/config.js",
+      "bytes": 1089,
+      "sha256": "b65c641678bdcb44c3a2f960efbfc2ce9fd6bf0834e9351b96b9f129f0b1c7b9"
+    },
+    {
+      "path": "apps/api/dist/db.js",
+      "bytes": 1006,
+      "sha256": "e05c391ec4cbb8026ce1ad5ae9aafe4fba0aa88d5ba031348a3bc876a39d0459"
+    },
+    {
+      "path": "apps/api/dist/errors.js",
+      "bytes": 331,
+      "sha256": "7ebe857803709ecbd9fc6687bc2fc06675d75e2ecd41aa11a98a0fc36d6bea67"
+    },
+    {
+      "path": "apps/api/dist/inventory/compensation.js",
+      "bytes": 3295,
+      "sha256": "75ab9cc7fd95b0723a2abc5706582dbba29d84d345d3b8b02eb6cc8b44b396bd"
+    },
+    {
+      "path": "apps/api/dist/inventory/routes.js",
+      "bytes": 4424,
+      "sha256": "a3d0941fdf07e01400f32c24f9b24ffefe5ebd9ee94fe0ba7b7a36eb7d6d6f42"
+    },
+    {
+      "path": "apps/api/dist/inventory/rules.js",
+      "bytes": 1355,
+      "sha256": "0281a919dc0b2a90a98f636a59772b295e2d2a347abe7fb9e5abd36ed247f451"
+    },
+    {
+      "path": "apps/api/dist/inventory/service.js",
+      "bytes": 5081,
+      "sha256": "0991b2b023d0d8e02091078e37c9bc63a40dc8bc0f0949fd3e14923fbfecd212"
+    },
+    {
+      "path": "apps/api/dist/operations.js",
+      "bytes": 1297,
+      "sha256": "eabddd92117bff331d788c0fd368ae0ab39956b9ff0897a8e5b9acf5488f07e8"
+    },
+    {
+      "path": "apps/api/dist/reconciliation.js",
+      "bytes": 1439,
+      "sha256": "700f786389cbd829589371506ef7d14b85a0148d1bc399187390987ae96d64b4"
+    },
+    {
+      "path": "apps/api/dist/reservations/routes.js",
+      "bytes": 3369,
+      "sha256": "c0f045feae6d749dfff2117a09e8e4c8caf7dfb2d643a77d5d137e7535ca6038"
+    },
+    {
+      "path": "apps/api/dist/reservations/rules.js",
+      "bytes": 1463,
+      "sha256": "94de078af4fd3caa653bfc0ac3b2b6cdec0a7e196be8fa88cba872cf06ed6392"
+    },
+    {
+      "path": "apps/api/dist/reservations/service.js",
+      "bytes": 10586,
+      "sha256": "5362663349c8c428594f665f0be93b876120c45574fde70e42482c7551650c70"
+    },
+    {
+      "path": "apps/api/dist/runtime-identity.js",
+      "bytes": 2302,
+      "sha256": "30db379dcfa554837bef4e9ad34d28713ab29e05ee910758b4d3e779b974e2d2"
+    },
+    {
+      "path": "apps/api/dist/server.js",
+      "bytes": 826,
+      "sha256": "9ab08d71d31fcb50ae98df3642aa5658be7cda761f17bd24c3558e03cf2fe425"
+    },
+    {
+      "path": "apps/web/dist/assets/index-D2AXU9W0.js",
+      "bytes": 263409,
+      "sha256": "5319b437bc13eb89c59d733f4995ec20d018a238592a1491f95c1b484181b950"
+    },
+    {
+      "path": "apps/web/dist/assets/index-JJgztyN4.css",
+      "bytes": 8220,
+      "sha256": "51dd885107e6a2bfb4f5bab855c82aa07b73845c30e7f75a3c11a100436623f9"
+    },
+    {
+      "path": "apps/web/dist/favicon.svg",
+      "bytes": 272,
+      "sha256": "fb779a33faa6e0f79692a8fd832d8d07325a087519aaa0d465f80da681994c88"
+    },
+    {
+      "path": "apps/web/dist/index.html",
+      "bytes": 466,
+      "sha256": "4f4e17404e383b353c76635789f2becba806c3877f1551bfa8a756f133619c6a"
+    }
+  ],
+  "served": [
+    {
+      "url": "/assets/index-D2AXU9W0.js",
+      "path": "apps/web/dist/assets/index-D2AXU9W0.js",
+      "sha256": "5319b437bc13eb89c59d733f4995ec20d018a238592a1491f95c1b484181b950",
+      "bytes": 263409
+    },
+    {
+      "url": "/assets/index-JJgztyN4.css",
+      "path": "apps/web/dist/assets/index-JJgztyN4.css",
+      "sha256": "51dd885107e6a2bfb4f5bab855c82aa07b73845c30e7f75a3c11a100436623f9",
+      "bytes": 8220
+    }
+  ],
+  "privateEvidence": [
+    {
+      "path": ".local/evidence/delivery-3/migration.json",
+      "bytes": 11577,
+      "sha256": "fa6611a92603fe07e2dfed0b463a79493a4f3c599a85f7a6253895bec6f0dcf2"
+    },
+    {
+      "path": ".local/evidence/delivery-3/vitest-unit.json",
+      "bytes": 5738,
+      "sha256": "97b9337440e1760c79babfa796108525faccacbfe8cacf37e3c87d0dd4cbc560"
+    },
+    {
+      "path": ".local/evidence/delivery-3/vitest-integration.json",
+      "bytes": 22557,
+      "sha256": "9d3e4c33664475fedf62a24f8a4482916722ff1c36e003becc3612edddf574d7"
+    },
+    {
+      "path": ".local/evidence/delivery-3/inventory-regression.json",
+      "bytes": 4868,
+      "sha256": "8f230a39846ba432df7d30d62de5edf9abf114e22f01b6473ded005bc232f410"
+    },
+    {
+      "path": ".local/evidence/delivery-3/reservations-regression.json",
+      "bytes": 8557,
+      "sha256": "1d827501ff442d6453a3965806e837b3fd22cb3f20a16dd2bc004d7eb3b5644e"
+    },
+    {
+      "path": ".local/evidence/delivery-3/inventory-new.json",
+      "bytes": 4630,
+      "sha256": "bb1b6a2b901491a1503f1e3ea5a8618dc65757fc2eb0be4d5294f3ae8d5affe6"
+    },
+    {
+      "path": ".local/evidence/delivery-3/access.json",
+      "bytes": 2601,
+      "sha256": "082dc05efc19795068fb529b668f0bbf5ea2bb9317af1e65ef3ee627c37d8279"
+    },
+    {
+      "path": ".local/evidence/delivery-3/native-ui.jsonl",
+      "bytes": 8404,
+      "sha256": "837c302e1fb96a28dcd9409d6b058507be0e32507d98c00bfb9e0aa4d2c5d07a"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-fixtures.json",
+      "bytes": 638,
+      "sha256": "5dc48aae429fc9b6ce1be9e54411c72fae78142ccea15aa0307a6453ed89717a"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-commercial.json",
+      "bytes": 4991,
+      "sha256": "1421b7a35974aa85cd8c1d8b7e20006583b3c0ab21b4b7c3b768a1e30ca84c43"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-operations.json",
+      "bytes": 5959,
+      "sha256": "b9a1f5ce43834e79bb2c07199eb846fb28f43491bc9aba916f3c50249f7d37aa"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-reconciliation.json",
+      "bytes": 5205,
+      "sha256": "245f957b57f5b0b40e2c27d81bdfc689f45ff9d1329428386c24cec97a049ac3"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-admin-created.json",
+      "bytes": 5658,
+      "sha256": "365461cbad0d30bcf4fcb09059553b93d70de1e2d29cafff2d1c462a0caac0e4"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-admin-before-revoke.json",
+      "bytes": 5554,
+      "sha256": "a93b9f06170d2152d58dc072aac22def08c74dc0ccb30c386a972aa10128977d"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-access-before.json",
+      "bytes": 140,
+      "sha256": "49c6d13b27df941e7d5c2f5b0d248898c3bff2e2d244b0d2210ee83c9164d038"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-admin-revoked.json",
+      "bytes": 883,
+      "sha256": "371200a20796dafb28658343197bc06161fa930de27ff4308b875162194609ee"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-new-role.json",
+      "bytes": 6964,
+      "sha256": "06d47dd86c33a962c583acf8530fdabaca810c3b7c8586491ac0c19a8cf083ea"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-new-role-check.json",
+      "bytes": 114,
+      "sha256": "f59e82dea8b68c6486dba6ede04485da8e9d4f3c9a45be5906c95e169950b2ac"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-sql-proof.json",
+      "bytes": 3065,
+      "sha256": "7a1b6c3705cf6da859ba8aa82a161f9b2b97b7cefd4fb65e7bde741a75cb3ef1"
+    },
+    {
+      "path": ".local/evidence/delivery-3/web-final.json",
+      "bytes": 5205,
+      "sha256": "245f957b57f5b0b40e2c27d81bdfc689f45ff9d1329428386c24cec97a049ac3"
+    }
+  ],
+  "limitations": [
+    "Playwright bridge reconnection remains limited; native UI method documented",
+    "No new clean installation of delivery 3; reserved for delivery 4",
+    "Optional existing CDP adapter not executed",
+    "Real TLS deployment not executed"
+  ],
+  "next": "Entrega 4: final acceptance, clean installation, demonstration and corrections within current scope"
+}

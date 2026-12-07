@@ -1,8 +1,11 @@
+import { Users } from './Users';
+import { Reconciliation } from './Reconciliation';
+import { Compensation } from './Compensation';
 import { Reservations } from './Reservations';
 import type { User,Product } from './types';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, setCsrf } from './api';
-type History={items:{id:string;type:'IN'|'OUT';quantity:number;reason:string;actor:string;createdAt:string}[];page:number;hasNext:boolean};
+type History={items:{id:string;type:'IN'|'OUT';quantity:number;reason:string;actor:string;createdAt:string;origin:'MANUAL'|'CONFIRMATION'|'COMPENSATION';reservationId:string|null;reservationLineId:string|null;originalMovementId:string|null;compensationId:string|null}[];page:number;hasNext:boolean};
 type Pending={actorId:string;productId:string;key:string;body:{type:'IN'|'OUT';quantity:number;reason:string}};
 const roleNames={OPERATIONS:'Operaciones',SALES:'Comercial',ADMIN:'Administración'};
 const format=new Intl.NumberFormat('es-ES');
@@ -11,7 +14,7 @@ function describe(error:unknown) {
     : 'No se ha podido confirmar la respuesta. Comprueba la conexión y reintenta la misma operación.';
 }
 export function App() {
-  const [view,setView]=useState<'inventory'|'reservations'>('inventory');
+  const [view,setView]=useState<'inventory'|'reservations'|'users'|'reconciliation'>('inventory');
   const [user,setUser]=useState<User|null>(null),[checking,setChecking]=useState(true);
   const [products,setProducts]=useState<Product[]>([]),[selected,setSelected]=useState<Product|null>(null);
   const [history,setHistory]=useState<History|null>(null),[page,setPage]=useState(1);
@@ -19,6 +22,9 @@ export function App() {
   const [search,setSearch]=useState(''),[creating,setCreating]=useState(false);
   const [pending,setPending]=useState<Pending|null>(null);
   const [movementType,setMovementType]=useState<'IN'|'OUT'>('IN'),[quantity,setQuantity]=useState(''),[reason,setReason]=useState('');
+  const [compensating,setCompensating]=useState<string|null>(null);
+  function sessionRevoked(){setCsrf('');setUser(null);setView('inventory');setSelected(null);setProducts([]);setPending(null);setNotice('La sesión ha finalizado. Vuelve a acceder.');}
+  useEffect(()=>{window.addEventListener('p12.session-revoked',sessionRevoked);return()=>window.removeEventListener('p12.session-revoked',sessionRevoked);},[]);
   const canWrite=user?.role==='OPERATIONS'||user?.role==='ADMIN';
   async function session() {
     try {const value=await api<{user:User;csrfToken:string}>('/session');setUser(value.user);setCsrf(value.csrfToken);}
@@ -108,7 +114,7 @@ export function App() {
     sessionStorage.removeItem('p12.pending.'+user.id);setPending(null);
     setNotice('Intención descartada. Consulta el historial antes de iniciar otro movimiento si hubo un fallo de conexión.');
   }
-  function openProduct(product:Product) {setSelected(product);setHistory(null);setPage(1);setCreating(false);setError('');}
+  function openProduct(product:Product) {setCompensating(null);setSelected(product);setHistory(null);setPage(1);setCreating(false);setError('');}
   const messages=<>{error&&<div role="alert" className="message error">{error}</div>}{notice&&<div role="status" className="message success">{notice}</div>}</>;
   if(checking)return <main className="login-shell"><p role="status">Comprobando sesión…</p></main>;
   if(!user)return <main className="login-shell">
@@ -125,10 +131,12 @@ export function App() {
     <aside className="sidebar"><a className="brand" href="/">P12<span>Inventario</span></a><p className="nav-label">ESPACIO DE TRABAJO</p>
       <button className="nav-item" onClick={()=>{setView('inventory');setSelected(null);setCreating(false);}}>▦ &nbsp; Catálogo</button>
       <button className="nav-item" onClick={()=>{setView('reservations');setSelected(null);setCreating(false);}}>▤ &nbsp; Reservas</button>
-      <div className="sidebar-bottom"><span className="status-dot"/> Entrega 2<p>Inventario operativo<br/>Datos ficticios del equipo</p></div>
+      {canWrite&&<button className="nav-item" onClick={()=>setView('reconciliation')}>✓ &nbsp; Conciliación</button>}
+      {user.role==='ADMIN'&&<button className="nav-item" onClick={()=>setView('users')}>♙ &nbsp; Usuarios y accesos</button>}
+      <div className="sidebar-bottom"><span className="status-dot"/> Entrega 3<p>Inventario operativo<br/>Datos ficticios del equipo</p></div>
     </aside>
     <div className="workspace"><header className="topbar"><span>Gestión de existencias</span><div className="session"><span>{user.displayName}<small>{roleNames[user.role]}</small></span><button className="secondary small" disabled={busy} onClick={()=>void logout()}>Cerrar sesión</button></div></header>
-      <main className="content">{view==='reservations'?<Reservations user={user} products={products} refreshProducts={()=>refresh()}/>:<><div className="eyebrow">INVENTARIO / {selected?'DETALLE':'CATÁLOGO'}</div>
+      <main className="content">{view==='users'&&user.role==='ADMIN'?<Users onRevoked={sessionRevoked}/>:view==='reconciliation'&&canWrite?<Reconciliation/>:view==='reservations'?<Reservations user={user} products={products} refreshProducts={()=>refresh()}/>:<><div className="eyebrow">INVENTARIO / {selected?'DETALLE':'CATÁLOGO'}</div>
         <div className="page-heading"><div><h1>{selected?selected.name:'Catálogo de productos'}</h1><p className="muted">{selected?selected.sku:'Existencias, disponibilidad y un historial para cada producto.'}</p></div>
           {selected?<button className="secondary" onClick={()=>{setSelected(null);setCreating(false);}}>Volver al catálogo</button>
             :canWrite&&<button disabled={busy} onClick={()=>setCreating(!creating)}>{creating?'Cerrar formulario':'+ Nuevo producto'}</button>}</div>
@@ -167,11 +175,12 @@ export function App() {
           <section className="panel history-panel"><div className="panel-heading"><h2>Historial de movimientos</h2><span className="badge">Página {page}</span></div>
             {loading&&<p role="status">Cargando historial…</p>}
             {history?.items.length===0&&<p className="empty">Este producto aún no tiene movimientos.</p>}
-            {history&&history.items.length>0&&<div className="table-scroll"><table><thead><tr><th>Movimiento / motivo</th><th>Cantidad</th><th>Actor / fecha</th></tr></thead><tbody>
-              {history.items.map(item=><tr key={item.id}><td><strong>{item.type==='IN'?'Entrada':'Salida'}</strong><small>{item.reason}</small></td><td className={item.type==='IN'?'positive':'negative'}>{item.type==='IN'?'+':'−'}{format.format(item.quantity)}</td><td>{item.actor}<small>{new Date(item.createdAt).toLocaleString('es-ES',{timeZoneName:'short'})}</small></td></tr>)}
+            {history&&history.items.length>0&&<div className="table-scroll"><table><thead><tr><th>Movimiento / motivo</th><th>Cantidad</th><th>Actor / fecha</th><th>Origen / corrección</th></tr></thead><tbody>
+              {history.items.map(item=><tr key={item.id}><td><strong>{item.type==='IN'?'Entrada':'Salida'}</strong><small>{item.reason}</small></td><td className={item.type==='IN'?'positive':'negative'}>{item.type==='IN'?'+':'−'}{format.format(item.quantity)}</td><td>{item.actor}<small>{new Date(item.createdAt).toLocaleString('es-ES',{timeZoneName:'short'})}</small></td><td><strong>{{MANUAL:'Manual',CONFIRMATION:'Confirmación',COMPENSATION:'Compensación'}[item.origin]}</strong><small>Movimiento: {item.id}</small>{item.reservationId&&<small>Reserva: {item.reservationId} · Línea: {item.reservationLineId}</small>}{item.originalMovementId&&<small>Original: {item.originalMovementId}</small>}{item.compensationId?<small>Compensado por: {item.compensationId}</small>:canWrite&&item.origin!=='COMPENSATION'&&<button className="text-button" disabled={!selected.active} onClick={()=>setCompensating(item.id)}>Compensar {item.id.slice(0,8)}</button>}</td></tr>)}
             </tbody></table></div>}
             <div className="pagination"><button className="secondary small" disabled={busy||loading||page===1} onClick={()=>setPage(page-1)}>Anterior</button><button className="secondary small" disabled={busy||loading||!history?.hasNext} onClick={()=>setPage(page+1)}>Siguiente</button></div>
           </section></div>
+          {canWrite&&<Compensation actorId={user.id} productId={selected.id} movementId={compensating} onDone={async id=>{await refresh(id);setCompensating(null);}}/>}
           {canWrite&&<section className="panel"><h2>Datos del catálogo</h2><form className="catalog-form" key={selected.id+selected.name+selected.active} onSubmit={event=>void saveProduct(event,selected)}>
             <label>Nombre del producto<input name="name" defaultValue={selected.name} maxLength={160} required/></label>
             <label className="checkbox"><input type="checkbox" name="active" defaultChecked={selected.active}/> Producto activo</label>

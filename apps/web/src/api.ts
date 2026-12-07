@@ -12,6 +12,7 @@ export async function api<T>(path:string,method='GET',body?:unknown,key?:string)
     },...(body===undefined?{}:{body:JSON.stringify(body)}),
   });
   const result=await response.json();
+  if(response.status===401&&path!=='/login')window.dispatchEvent(new Event('p12.session-revoked'));
   if(!response.ok) throw new ApiError(response.status,result.error?.code??'HTTP_ERROR',result.error?.message??'No se pudo completar la solicitud.',result.error?.requestId??'');
   return result as T;
 }

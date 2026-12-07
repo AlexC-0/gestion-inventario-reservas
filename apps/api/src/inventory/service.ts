@@ -1,3 +1,4 @@
+import { requireCurrentActor } from '../auth/current-actor.js';
 import { claimOperation,completeOperation } from '../operations.js';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
@@ -13,9 +14,10 @@ export async function getProduct(pool:Pool,id:string):Promise<Product> {
   if(!rows[0]) throw new AppError(404,'PRODUCT_NOT_FOUND','El producto no existe.');
   return rows[0] as Product;
 }
-export async function createProduct(pool:Pool,actorId:string,input:{sku:string;name:string;reason:string}):Promise<Product> {
+export async function createProduct(pool:Pool,actorId:string,input:{sku:string;name:string;reason:string},sessionHash?:string):Promise<Product> {
   const sku=normalizeSku(input.sku),id=randomUUID();
   await transaction(pool,async client=>{
+    await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);
     await client.query('INSERT INTO p12.products(id,sku,name) VALUES($1,$2,$3)',[id,sku,input.name]);
     await client.query('INSERT INTO p12.stock(product_id) VALUES($1)',[id]);
     await client.query('INSERT INTO p12.catalog_audit(id,product_id,actor_id,after_data,reason) VALUES($1,$2,$3,$4,$5)',
@@ -23,10 +25,11 @@ export async function createProduct(pool:Pool,actorId:string,input:{sku:string;n
   });
   return getProduct(pool,id);
 }
-export async function editProduct(pool:Pool,actorId:string,id:string,input:{name:string;active:boolean;reason:string}):Promise<Product> {
+export async function editProduct(pool:Pool,actorId:string,id:string,input:{name:string;active:boolean;reason:string},sessionHash?:string):Promise<Product> {
   await transaction(pool,async client=>{
     const locked=await client.query('SELECT physical,reserved FROM p12.stock WHERE product_id=$1 FOR UPDATE',[id]);
     if(!locked.rows[0]) throw new AppError(404,'PRODUCT_NOT_FOUND','El producto no existe.');
+    await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);
     const {physical,reserved}=locked.rows[0] as {physical:string;reserved:string};
     const old=(await client.query('SELECT sku,name,active FROM p12.products WHERE id=$1',[id])).rows[0];
     if(!input.active && (Number(physical)!==0||Number(reserved)!==0))
@@ -37,15 +40,17 @@ export async function editProduct(pool:Pool,actorId:string,id:string,input:{name
   });
   return getProduct(pool,id);
 }
-export async function recordMovement(pool:Pool,actorId:string,productId:string,key:string,input:MovementInput) {
+export async function recordMovement(pool:Pool,actorId:string,productId:string,key:string,input:MovementInput,sessionHash?:string) {
   const fingerprint=movementFingerprint(productId,input);
   return transaction(pool,async client=>{
+    await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash);
     const claim=await claimOperation<MovementResult>(client,actorId,key,fingerprint);
-    if(claim.replayed)return {body:claim.body,replayed:true};
+    if(claim.replayed){await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);return {body:claim.body,replayed:true};}
     const operationId=claim.operationId;
     // El bloqueo precede a la lectura de estado y a la decisión de disponibilidad.
     const locked=await client.query('SELECT physical::int,reserved::int FROM p12.stock WHERE product_id=$1 FOR UPDATE',[productId]);
     if(!locked.rows[0]) throw new AppError(404,'PRODUCT_NOT_FOUND','El producto no existe.');
+    await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);
     const product=(await client.query('SELECT active FROM p12.products WHERE id=$1',[productId])).rows[0];
     if(!product.active) throw new AppError(409,'PRODUCT_INACTIVE','El producto está inactivo.');
     const {physical,reserved}=locked.rows[0] as {physical:number;reserved:number};

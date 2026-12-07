@@ -22,9 +22,9 @@ Referencias oficiales consultadas:
 
 ## Persistencia y permisos
 
-La migración inicial de entrega 1 crea usuarios, sesiones, productos, existencias, operaciones idempotentes, movimientos y auditoría de catálogo. La migración de entrega 2 añade reservas, líneas y eventos; las compensaciones siguen pendientes.
+La migración inicial de entrega 1 crea usuarios, sesiones, productos, existencias, operaciones idempotentes, movimientos y auditoría de catálogo. La migración de entrega 2 añade reservas, líneas y eventos. La tercera añade confirmaciones, referencias de movimientos y auditoría de accesos.
 
-El rol migrador es propietario y el de ejecución no es superusuario, propietario ni miembro del migrador. El arranque verifica proyecto, base, identidad y privilegios. Ejecución puede insertar movimientos y auditoría y no puede modificarlos o borrarlos; tampoco puede cambiar SKU, borrar productos o editar usuarios. Las restricciones y permisos se probaron con el rol real.
+El rol migrador es propietario y el de ejecución no es superusuario, propietario ni miembro del migrador. El arranque verifica proyecto, base, identidad y privilegios. Ejecución puede insertar movimientos y auditoría y no puede modificarlos o borrarlos; tampoco puede cambiar SKU, borrar productos o cambiar identidad/username de usuarios. Entrega 3 concede únicamente INSERT y UPDATE de nombre visible, rol, activación y hash para la administración autenticada. Las restricciones y permisos se probaron con el rol real.
 
 El alta inserta producto, fila de existencias cero y auditoría atómicamente. Editar o desactivar bloquea existencias antes de releer estado y exige F=R=0 para desactivar. El saldo no está expuesto como una escritura del API.
 
@@ -66,7 +66,7 @@ p12_clean acreditó una base vacía, migración, seed, HTTP y repetición sin ca
 
 El recorrido React se ejecutó sobre p12_dev con un SKU ficticio nuevo y conservado. El puente Chromium mantiene la página en segundo plano: los formularios se activaron con Enter; la navegación utilizó clic forzado o dispatchEvent al no recibir la señal de estabilidad del clic normal. No se acredita una prueba completa del puntero en primer plano. Se observaron F/R/D e historia, sesión y datos después del reinicio real del proceso API, y los controles de Comercial.
 
-El adaptador CLI para una conexión CDP existente queda disponible y no se ejecutó. No hay despliegue público ni terminación TLS real ensayada; Secure se comprobó en integración HTTP inyectada con configuración HTTPS. La evidencia histórica de entrega 1 se conserva. Reservas y cancelación se verifican en entrega 2; confirmación, compensaciones y administración siguen previstas para entrega 3, y el cierre V1 para entrega 4.
+El adaptador CLI para una conexión CDP existente queda disponible y no se ejecutó. No hay despliegue público ni terminación TLS real ensayada; Secure se comprobó en integración HTTP inyectada con configuración HTTPS. La evidencia histórica de entrega 1 se conserva. Reservas y cancelación se verifican en entrega 2. La entrega 3 añade las funcionalidades descritas al final; el cierre V1 corresponde a entrega 4.
 
 ## Reservas multilínea y cancelación — entrega 2
 
@@ -76,7 +76,7 @@ El rol de ejecución solo inserta/consulta estas tablas y actualiza estado, canc
 
 ### Una reserva no es una salida
 
-Con físico diez, reservar tres produce 10/3/7. Los productos siguen en el almacén; solo cambia su disponibilidad. Cancelar pasa a 10/0/10 y no genera una entrada, porque no volvió ninguna unidad física. Confirmación y sus salidas se implementarán en entrega 3.
+Con físico diez, reservar tres produce 10/3/7. Los productos siguen en el almacén; solo cambia su disponibilidad. Cancelar pasa a 10/0/10 y no genera una entrada, porque no volvió ninguna unidad física. La confirmación de entrega 3 reduce F y R, como se explica más adelante.
 
 ### Bloqueo y atomicidad
 
@@ -86,7 +86,7 @@ En createReservation, de reservations/service.ts, se reclama la clave y lockStoc
 
 Cancelar usa una lectura inicial sin bloqueo para comprobar acceso. El orden de bloqueos se conserva: clave, existencias por UUID y después cabecera FOR UPDATE. Se revalidan usuario, rol, propiedad y estado. UUID de producto no se modifica, por lo que la columna de orden es estable. Este orden común evita que dos reservas con cuerpos inversos adquieran filas en secuencias opuestas. Las salidas y la edición de catálogo siguen bloqueando stock y usando F-R.
 
-ACTIVA libera cantidades exactas y añade un evento; CANCELADA devuelve éxito sin modificar saldos, líneas, motivo original o eventos. CONFIRMADA devuelve 409; no hay endpoint ni acción de confirmación. Si una retención no alcanza la cantidad histórica, se rechaza la cancelación en lugar de reparar el dato automáticamente.
+ACTIVA libera cantidades exactas y añade un evento; CANCELADA devuelve éxito sin modificar saldos, líneas, motivo original o eventos. Cancelar CONFIRMADA devuelve 409. La acción de confirmación se añade en entrega 3. Si una retención no alcanza la cantidad histórica, se rechaza la cancelación en lugar de reparar el dato automáticamente.
 
 ### Idempotencia compartida y presentación
 
@@ -106,8 +106,42 @@ apps/api/src/reconciliation.ts comparte el lector y assertReconciled con el ejec
 
 La entrega 2 conserva la evidencia histórica de entrega 1. Los hashes nuevos identifican archivo y bytes exactos. El lockfile histórico se registró con CRLF y Git almacena LF normalizado; se compara su contenido con ese criterio sin atribuir una actualización de dependencias.
 
-### Verificación y límites vigentes
+### Verificación de entrega 2
 
 Se ejecutaron 16 unitarias y 33 de integración PostgreSQL: 14 de regresión de inventario y 19 de reservas. Incluyen 50 líneas, máximo de cantidades, veinte reservas concurrentes, carrera con salida, claves compartidas, cancelaciones solapadas, rollback, propiedad, revocación, permisos nativos y conciliación.
 
-El recorrido de React se ejecutó con Chromium Extension-Bridge en su pestaña autorizada, usando fill, selectOption y dispatchEvent. El motivo conservado del textarea recibió aria-label explícito para estabilizar su nombre accesible. El resultado funcional se corroboró con SQL independiente. La interacción íntegra de puntero/teclado nativos y el adaptador CDP opcional no se acreditan. Confirmación, compensación y administración quedan para entrega 3; la V1 permanece abierta.
+El recorrido de React se ejecutó con Chromium Extension-Bridge en su pestaña autorizada, usando fill, selectOption y dispatchEvent. El motivo conservado del textarea recibió aria-label explícito para estabilizar su nombre accesible. El resultado funcional se corroboró con SQL independiente. La interacción íntegra de puntero/teclado nativos y el adaptador CDP opcional no se acreditan. En ese corte quedaron pendientes confirmación, compensación y administración. La entrega 3 se describe a continuación; la V1 permanece abierta.
+
+## Confirmación y compensación — entrega 3
+
+transitionReservation comparte el cliente de transaction con saldos, libro, cabecera, evento y respuesta idempotente. El orden sigue siendo clave, stock por UUID y cabecera. La autorización se relee con el usuario bloqueado después de esperar.
+
+Confirmar q resta q tanto de F como de R en el mismo UPDATE: (F-q)-(R-q)=F-R. Esto respeta el CHECK intermedio y conserva D. Cada línea crea exactamente un OUT de origen CONFIRMATION con FK compuesta a reserva, línea, producto y cantidad. Un índice único sobre reservation_line_id protege también la persistencia.
+
+Dos claves distintas no consumen dos veces: la segunda espera stock/cabecera y relee CONFIRMED, por lo que solo memoriza el éxito sin nuevas salidas ni eventos. Confirmar una cancelada o cancelar una confirmada devuelve 409. Los terminales nunca se reabren.
+
+Cancelar libera retenciones todavía activas; compensar corrige el libro físico con un movimiento opuesto completo. compensateMovement reclama clave, bloquea stock, exige producto activo y comprueba que no exista compensación. La referencia única al original coordina intentos con claves distintas; la FK compuesta conserva producto y cantidad. R permanece intacto y nextPhysical comprueba disponibilidad o máximo físico.
+
+Una salida de reserva compensada sigue siendo la salida histórica de esa línea. La reserva conserva CONFIRMED; el nuevo IN se suma al libro sin retener unidades. Por eso la conciliación exige exactamente la salida original y reconoce además su compensación, en vez de eliminar o sustituir historia.
+
+## Accesos y serialización
+
+access/service.ts usa un guard transaccional PostgreSQL pg_advisory_xact_lock(12003,1) común a las instancias. Después relee al actor y al objetivo y comprueba los administradores activos antes de degradar o desactivar. El bloqueo se libera en COMMIT/ROLLBACK y lock_timeout evita espera indefinida. No depende de memoria del proceso.
+
+Se bloquea el usuario objetivo FOR NO KEY UPDATE: conserva coordinación con autorizaciones FOR SHARE y permite que FK del actor con KEY SHARE no impida una revocación mientras una operación espera stock. Cambios, DELETE de sesiones del objetivo y nueva auditoría se confirman juntos. El nombre de acceso y los identificadores históricos no se editan.
+
+requireCurrentActor consulta la sesión en una sentencia posterior al bloqueo de usuario: su instantánea ya incluye revocaciones confirmadas durante la espera. Login vuelve a comprobar usuario activo y el hash verificado bajo FOR SHARE antes de crear sesión; una contraseña antigua no recupera acceso después de un restablecimiento concurrente.
+
+Las contraseñas nuevas mantienen scrypt N=131072, r=8, p=1, maxmem=256 MiB y sal aleatoria. Los comandos de acceso no guardan cuerpos con secretos ni huellas rápidas en operations. No hay reintento automático de esos formularios: tras respuesta incierta se consulta usuario/auditoría. El alta tiene username único, el PATCH sin cambios no añade efectos y el restablecimiento registra únicamente su acción.
+
+React vacía el campo protegido antes de esperar respuesta. No guarda credenciales en estado persistente, intenciones ni almacenamiento. sessionRevoked lleva al acceso y una respuesta 401 autenticada notifica la misma transición.
+
+## Conciliación y prueba de entrega 3
+
+sql/reconcile.sql ejecuta balance y trazas dentro de una única transacción REPEATABLE READ READ ONLY. Preagrega libro y líneas activas de forma independiente, y comprueba salidas por línea, terminales y metadatos, inversión del original, duplicados y cadenas de compensación. API y CLI usan el mismo lector; la API ofrece resumen sin secretos y el CLI falla ante discrepancias.
+
+La integración utiliza fixtures propios, observa esperas nativas y ejecuta la carrera del último administrador entre dos instancias. Los triggers de fallo y discrepancias se retiran o revierten en finally. Se conserva evidencia de resultados corregidos sin presentar los ensayos fallidos como aceptación.
+
+Los tres recorridos de React se ejecutaron con Windows UI Automation, ratón Win32 y entrada de teclado nativa en la pestaña P12 existente. El puente Playwright quedó limitado; no se atribuyen a él los resultados ni se emplean eventos DOM. SQL independiente corroboró saldos, trazas y revocación.
+
+La instalación limpia de la versión actual y aceptación global quedan para entrega 4. Los recibos de entrega 1 y 2 no se alteran. Cada huella nueva identifica ruta y bytes; las huellas normalizadas de texto sustituyen únicamente CRLF por LF para poder compararlas con Git.

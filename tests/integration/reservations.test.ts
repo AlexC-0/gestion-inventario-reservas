@@ -85,8 +85,8 @@ beforeAll(async()=>{
 });
 afterAll(async()=>{
   if(app)await app.close();await pool.end();await owner.end();await observer.end();
-  await mkdir('.local/evidence/delivery-2',{recursive:true});
-  await writeFile('.local/evidence/delivery-2/reservations.json',JSON.stringify(evidence,null,2));
+  await mkdir('.local/evidence/delivery-3',{recursive:true});
+  await writeFile('.local/evidence/delivery-3/reservations-regression.json',JSON.stringify(evidence,null,2));
 });
 describe('reservas en PostgreSQL real',()=>{
   it('reserva 3 sobre 10, cancela dos veces y conserva libro y eventos únicos',async()=>{
@@ -271,7 +271,7 @@ describe('reservas en PostgreSQL real',()=>{
       expect((await cancel(id,adminKey,admin)).statusCode).toBe(403);
     }finally{await owner.query("UPDATE p12.users SET role='ADMIN' WHERE id=$1",[admin.id]);}
     expect((await request('PATCH','/api/reservations/'+id,{status:'ACTIVE'})).statusCode).toBe(404);
-    expect((await request('POST','/api/reservations/'+id+'/confirm',{})).statusCode).toBe(404);
+    expect((await request('POST','/api/reservations/'+id+'/confirm',{reason:'Terminal incompatible'})).statusCode).toBe(409);
     scenarios.permissions={expected:'401/403, propiedad antes de replay; admin cancela ajena; sin PATCH o confirmación',observed:'comprobado'};
   });
   it('salida usa F-R, desactivación bloqueada y estado CONFIRMADA incompatible',async()=>{
@@ -279,12 +279,10 @@ describe('reservas en PostgreSQL real',()=>{
     expect((await movement(p.id,4,'OUT')).statusCode).toBe(409);
     expect(await balance(p.id)).toEqual(before);
     expect((await request('PATCH','/api/products/'+p.id,{name:p.name,active:false,reason:'No desactivar con saldo'},operations)).statusCode).toBe(409);
-    try{
-      await owner.query("UPDATE p12.reservations SET status='CONFIRMED' WHERE id=$1",[id]);
-      expect((await cancel(id)).statusCode).toBe(409);
-      expect(await balance(p.id)).toEqual(before);
-    }finally{await owner.query("UPDATE p12.reservations SET status='ACTIVE' WHERE id=$1",[id]);}
-    scenarios.stockAndState={expected:'no consumir reservado, no desactivar y no cancelar CONFIRMADA',observed:'comprobado; fixture terminal restaurado'};
+    expect((await request('POST','/api/reservations/'+id+'/confirm',{reason:'Confirmación real de regresión'})).statusCode).toBe(200);
+    expect((await cancel(id)).statusCode).toBe(409);
+    expect(await balance(p.id)).toMatchObject({physical:3,reserved:0,available:3,movements:2,ledger:3});
+    scenarios.stockAndState={expected:'no consumir reservado, no desactivar y no cancelar CONFIRMADA',observed:'comprobado con transición real; sin reescritura histórica'};
   });
   it('líneas/eventos inmutables y cabecera limitada con rol de ejecución',async()=>{
     for(const table of ['reservation_lines','reservation_events']){

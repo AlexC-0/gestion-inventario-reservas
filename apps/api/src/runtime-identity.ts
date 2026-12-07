@@ -7,11 +7,13 @@ export async function verifyRuntimeIdentity(pool:Pool) {
     ||row.owner!=='p12_migrator'||row.migration_member||row.ledger_write||row.audit_write
     ||marker.length!==1||marker[0].project!=='P12'||marker[0].database_name!==row.database)
     throw new Error('Identidad o privilegios de ejecución P12 incorrectos');
-  for(const table of ['reservation_lines','reservation_events']) {
+  for(const table of ['reservation_lines','reservation_events','access_audit']) {
     const permissions=(await pool.query('SELECT has_table_privilege(current_user,$1,\'UPDATE,DELETE\') AS mutable',['p12.'+table])).rows[0];
     if(permissions.mutable)throw new Error('Privilegios de historia de reservas incorrectos');
   }
   const headerPermissions=(await pool.query("SELECT has_table_privilege(current_user,'p12.reservations','DELETE') OR has_column_privilege(current_user,'p12.reservations','created_by','UPDATE') OR has_column_privilege(current_user,'p12.reservations','reason','UPDATE') AS mutable")).rows[0];
   if(headerPermissions.mutable)throw new Error('Privilegios de cabecera de reservas incorrectos');
+  const users=(await pool.query("SELECT has_table_privilege(current_user,'p12.users','DELETE') OR has_column_privilege(current_user,'p12.users','username','UPDATE') OR has_column_privilege(current_user,'p12.users','id','UPDATE') AS mutable")).rows[0];
+  if(users.mutable)throw new Error('Privilegios de identidad de usuarios incorrectos');
   return {database:row.database,actor:row.actor,purpose:marker[0].purpose};
 }

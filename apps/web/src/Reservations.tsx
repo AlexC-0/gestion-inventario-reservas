@@ -3,7 +3,8 @@ import { api,ApiError } from './api';
 import type { Product,User } from './types';
 import { readPending,savePending,clearPending,type ReservationPending,type PendingKind } from './reservation-pending';
 type Reservation={id:string;status:'ACTIVE'|'CANCELLED'|'CONFIRMED';createdBy:string;creator:string;createdAt:string;reason:string;lineCount?:number;
-  cancelledAt?:string;cancelReason?:string;
+  cancelledAt?:string;cancelReason?:string;confirmedAt?:string;confirmReason?:string;confirmedBy?:string;
+  movements?:{id:string;productId:string;reservationLineId:string;quantity:number;compensationId:string|null}[];
   lines?:{productId:string;sku:string;name:string;quantity:number;physical:number;reserved:number;available:number}[];
   events?:{id:string;type:string;actor:string;reason:string;createdAt:string}[]};
 type List={items:Reservation[];page:number;hasNext:boolean};
@@ -14,8 +15,8 @@ const message=(error:unknown)=>error instanceof ApiError?error.message+' ['+erro
 export function Reservations({user,products,refreshProducts}:{user:User;products:Product[];refreshProducts:()=>Promise<boolean>}) {
   const [list,setList]=useState<List|null>(null),[detail,setDetail]=useState<Reservation|null>(null);
   const [filter,setFilter]=useState(''),[scope,setScope]=useState('team'),[page,setPage]=useState(1);
-  const [creating,setCreating]=useState(false),[lines,setLines]=useState([{productId:'',quantity:'1'}]),[reason,setReason]=useState(''),[cancelReason,setCancelReason]=useState('');
-  const [createPending,setCreatePending]=useState<ReservationPending|null>(null),[cancelPending,setCancelPending]=useState<ReservationPending|null>(null);
+  const [creating,setCreating]=useState(false),[lines,setLines]=useState([{productId:'',quantity:'1'}]),[reason,setReason]=useState(''),[cancelReason,setCancelReason]=useState(''),[confirmReason,setConfirmReason]=useState('');
+  const [createPending,setCreatePending]=useState<ReservationPending|null>(null),[cancelPending,setCancelPending]=useState<ReservationPending|null>(null),[confirmPending,setConfirmPending]=useState<ReservationPending|null>(null);
   const [pendingError,setPendingError]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(false);
   const canCreate=user.role==='SALES'||user.role==='ADMIN';
@@ -24,7 +25,7 @@ export function Reservations({user,products,refreshProducts}:{user:User;products
   useEffect(()=>{
     try{
       const creation=readPending(sessionStorage,user.id,'reservation-create'),cancellation=readPending(sessionStorage,user.id,'reservation-cancel');
-      setCreatePending(creation);setCancelPending(cancellation);
+      setCreatePending(creation);setCancelPending(cancellation);setConfirmPending(readPending(sessionStorage,user.id,'reservation-confirm'));
       if(creation?.kind==='reservation-create'){
         setReason(creation.body.reason);setLines(creation.body.lines.map(line=>({productId:line.productId,quantity:String(line.quantity)})));
         setCreating(true);
@@ -59,9 +60,9 @@ export function Reservations({user,products,refreshProducts}:{user:User;products
       const response=await api<Reservation>(intention.resource,'POST',intention.body,intention.key);
       clearPending(sessionStorage,user.id,intention.kind);
       if(intention.kind==='reservation-create'){setCreatePending(null);setCreating(false);}
-      else{setCancelPending(null);setCancelReason('');}
+      else if(intention.kind==='reservation-cancel'){setCancelPending(null);setCancelReason('');}else{setConfirmPending(null);setConfirmReason('');}
       const refreshed=await load(response.id);
-      setNotice((intention.kind==='reservation-create'?'Solicitud de creación completada.':'Cancelación completada.')+
+      setNotice((intention.kind==='reservation-create'?'Solicitud de creación completada.':intention.kind==='reservation-cancel'?'Cancelación completada.':'Confirmación completada.')+
         (refreshed?' Estado y existencias actualizados.':' No se pudo actualizar toda la consulta; vuelve a consultar el estado.'));
     }catch(err){
       setError(message(err));
@@ -93,10 +94,19 @@ export function Reservations({user,products,refreshProducts}:{user:User;products
     }
     await execute(intention);
   }
+  async function submitConfirm(event:FormEvent){
+    event.preventDefault();if(!detail)return;
+    let intention=confirmPending;
+    if(!intention){
+      intention={actorId:user.id,kind:'reservation-confirm',key:crypto.randomUUID(),resource:'/reservations/'+detail.id+'/confirm',body:{reason:confirmReason.trim()}};
+      try{savePending(sessionStorage,intention);setConfirmPending(intention);}catch{setError('No se pudo conservar la confirmación; no se ha enviado.');return;}
+    }
+    await execute(intention);
+  }
   function discard(kind:PendingKind){
     try{
       clearPending(sessionStorage,user.id,kind);
-      if(kind==='reservation-create')setCreatePending(null);else setCancelPending(null);
+      if(kind==='reservation-create')setCreatePending(null);else if(kind==='reservation-cancel')setCancelPending(null);else setConfirmPending(null);
       setNotice('Intención descartada. Si se perdió una respuesta, consulta la historia antes de iniciar otra equivalente.');
     }catch{setError('No se pudo retirar la intención del almacenamiento local.');}
   }
@@ -106,16 +116,16 @@ export function Reservations({user,products,refreshProducts}:{user:User;products
       <p className="muted">Reservar retiene disponibilidad. Cancelar libera unidades sin mover el físico.</p></div>
       {detail?<button className="secondary" onClick={()=>{setDetail(null);setNotice('');}}>Volver a reservas</button>
         :canCreate&&<button onClick={()=>{setCreating(!creating);setDetail(null);}} disabled={busy}>+ Nueva reserva</button>}</div>
-    {!canCreate&&<p className="message pending">Solo lectura: Operaciones consulta reservas; no puede crearlas ni cancelarlas.</p>}
+    {!canCreate&&<p className="message pending">Solo lectura: Operaciones consulta reservas; no puede crearlas, cancelarlas ni confirmarlas.</p>}
     {error&&<div role="alert" className="message error">{error}</div>}
     {notice&&<div role="status" className="message success">{notice}</div>}
     {pendingError&&<div className="message pending"><p>Las intenciones de movimientos se conservan por separado. Tras revisar la historia puedes retirar los datos de reserva que no se pudieron leer.</p>
-      <button className="secondary" onClick={()=>{discard('reservation-create');discard('reservation-cancel');setPendingError(false);}}>Descartar datos pendientes de reservas</button></div>}
-    {[createPending,cancelPending].filter((item):item is ReservationPending=>item!==null).map(item=><div className="message pending" key={item.kind}>
-      <strong>{item.kind==='reservation-create'?'Creación de reserva pendiente':'Cancelación pendiente'}</strong>
+      <button className="secondary" onClick={()=>{discard('reservation-create');discard('reservation-cancel');discard('reservation-confirm');setPendingError(false);}}>Descartar datos pendientes de reservas</button></div>}
+    {[createPending,cancelPending,confirmPending].filter((item):item is ReservationPending=>item!==null).map(item=><div className="message pending" key={item.kind}>
+      <strong>{item.kind==='reservation-create'?'Creación de reserva pendiente':item.kind==='reservation-cancel'?'Cancelación pendiente':'Confirmación pendiente'}</strong>
       <p>{item.body.reason}. Una respuesta perdida puede haber confirmado la operación. Reintenta con la misma intención.</p>
-      <div className="actions"><button disabled={busy||!canCreate} onClick={()=>void execute(item)}>Reintentar {item.kind==='reservation-create'?'creación de reserva':'cancelación'}</button>
-        <button className="secondary" disabled={busy} onClick={()=>discard(item.kind)}>Descartar {item.kind==='reservation-create'?'creación pendiente':'cancelación pendiente'}</button></div>
+      <div className="actions"><button disabled={busy||!canCreate} onClick={()=>void execute(item)}>Reintentar {item.kind==='reservation-create'?'creación de reserva':item.kind==='reservation-cancel'?'cancelación':'confirmación'}</button>
+        <button className="secondary" disabled={busy} onClick={()=>discard(item.kind)}>Descartar {item.kind==='reservation-create'?'creación pendiente':item.kind==='reservation-cancel'?'cancelación pendiente':'confirmación pendiente'}</button></div>
     </div>)}
     {loading&&<p role="status">Cargando reservas y existencias…</p>}
     {creating&&canCreate&&!detail&&<section className="panel"><h2>Nueva reserva multilínea</h2><form onSubmit={event=>void submitCreate(event)}>
@@ -153,10 +163,12 @@ export function Reservations({user,products,refreshProducts}:{user:User;products
         </tbody></table></div>
         <p className="footnote">Las cantidades originales son históricas. Las existencias corresponden a la consulta actual.</p>
       </section>
-      {canCancel&&<section className="panel"><h2>Cancelar reserva</h2><form onSubmit={event=>void submitCancel(event)}><fieldset disabled={busy||!!cancelPending||pendingError}>
+      {detail.status==='CONFIRMED'&&<section className="panel"><h2>Confirmación registrada</h2><p>{detail.confirmReason} · {detail.confirmedAt&&new Date(detail.confirmedAt).toLocaleString('es-ES')}</p><p>Actor: {detail.confirmedBy}</p><p>La compensación de una salida conserva esta reserva confirmada.</p><ul>{detail.movements?.map(m=><li key={m.id}>Salida {m.id} · Línea {m.reservationLineId} · {m.quantity} unidades{m.compensationId?' · Compensación: '+m.compensationId:''}</li>)}</ul></section>}
+      {canCancel&&<section className="panel"><h2>Confirmar reserva</h2><p>Consume todas las unidades retenidas. El estado confirmado es terminal.</p><form onSubmit={event=>void submitConfirm(event)}><fieldset disabled={busy||!!confirmPending||!!cancelPending||pendingError}><label>Motivo de confirmación<textarea aria-label="Motivo de confirmación" value={confirmReason} onChange={event=>setConfirmReason(event.target.value)} maxLength={500} required rows={2}/></label><button>Confirmar reserva</button></fieldset></form></section>}
+      {canCancel&&<section className="panel"><h2>Cancelar reserva</h2><form onSubmit={event=>void submitCancel(event)}><fieldset disabled={busy||!!cancelPending||!!confirmPending||pendingError}>
         <label>Motivo de cancelación<textarea aria-label="Motivo de cancelación" value={cancelReason} onChange={event=>setCancelReason(event.target.value)} maxLength={500} required rows={2}/></label><button>Cancelar reserva</button>
       </fieldset></form></section>}
-      {canCreate&&detail.status==='ACTIVE'&&!canCancel&&<p className="message pending">Esta reserva pertenece a otro usuario. Solo Administración puede cancelarla.</p>}
+      {canCreate&&detail.status==='ACTIVE'&&!canCancel&&<p className="message pending">Esta reserva pertenece a otro usuario. Solo Administración puede cancelarla o confirmarla.</p>}
       <section className="panel"><h2>Historia de la reserva</h2><div className="table-scroll"><table><thead><tr><th>Evento</th><th>Actor / fecha</th><th>Motivo</th></tr></thead><tbody>
         {detail.events?.map(event=><tr key={event.id}><td>{eventNames[event.type]??event.type}</td><td>{event.actor}<small>{new Date(event.createdAt).toLocaleString('es-ES')}</small></td><td>{event.reason}</td></tr>)}
       </tbody></table></div></section>

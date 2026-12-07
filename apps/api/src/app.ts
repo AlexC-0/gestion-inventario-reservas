@@ -1,3 +1,5 @@
+import { reconciliationRoutes } from './reconciliation.js';
+import { accessRoutes } from './access/routes.js';
 import { reservationRoutes } from './reservations/routes.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
@@ -39,7 +41,7 @@ export async function buildApp(config:Config,pool:Pool) {
     if(error instanceof AppError) { status=error.status; errorCode=error.code; message=error.message; }
     else if(httpError.validation || httpError.statusCode===400) {status=400;errorCode='VALIDATION_ERROR';message='Revisa los campos y sus límites.';}
     else if(httpError.statusCode===429) {status=429;errorCode='LOGIN_RATE_LIMIT';message='Demasiados intentos. Espera antes de volver a acceder.';}
-    else if(code==='23505') {status=409;const constraint=(error as {constraint?:string}).constraint;errorCode=constraint==='products_sku_key'?'SKU_CONFLICT':'RESOURCE_CONFLICT';message=constraint==='products_sku_key'?'El SKU ya está registrado y no se puede reutilizar.':'La operación entra en conflicto con un registro existente.';}
+    else if(code==='23505') {status=409;const constraint=(error as {constraint?:string}).constraint;errorCode=constraint==='products_sku_key'?'SKU_CONFLICT':constraint==='users_username_key'?'USERNAME_CONFLICT':constraint==='movement_one_compensation'?'COMPENSATION_EXISTS':'RESOURCE_CONFLICT';message=constraint==='products_sku_key'?'El SKU ya está registrado y no se puede reutilizar.':constraint==='users_username_key'?'El nombre de acceso ya está registrado.':constraint==='movement_one_compensation'?'El movimiento ya tiene una compensación.':'La operación entra en conflicto con un registro existente.';}
     else if(code==='55P03'||code==='40P01'||code==='40001'||code==='57014') {status=503;errorCode='RETRYABLE';message='La operación está ocupada. Reintenta con la misma clave.';}
     else if(['ECONNREFUSED','ETIMEDOUT','57P01','53300','08006'].includes(code??'')) {status=503;errorCode='DATABASE_UNAVAILABLE';message='La base de datos no está disponible.';}
     reply.code(status).send({error:{code:errorCode,message,requestId:request.id}});
@@ -62,6 +64,8 @@ export async function buildApp(config:Config,pool:Pool) {
     const client=await pool.connect();
     try {
       await client.query('BEGIN');
+      const current=(await client.query('SELECT active,password_hash FROM p12.users WHERE id=$1 FOR SHARE',[user.id])).rows[0];
+      if(!current?.active||current.password_hash!==user.password_hash)throw new AppError(401,'LOGIN_INVALID','Usuario o contraseña incorrectos.');
       const old=request.cookies.p12_session;
       if(old) await client.query('DELETE FROM p12.sessions WHERE token_hash=$1',[digest(old)]);
       await client.query('INSERT INTO p12.sessions(token_hash,user_id,csrf_hash,expires_at) VALUES($1,$2,$3,clock_timestamp()+$4*interval \'1 second\')',
@@ -79,6 +83,8 @@ export async function buildApp(config:Config,pool:Pool) {
   });
   inventoryRoutes(app,pool);
   reservationRoutes(app,pool);
+  accessRoutes(app,pool);
+  await reconciliationRoutes(app,pool);
   const staticRoot=fileURLToPath(new URL('../../web/dist/',import.meta.url));
   if(existsSync(staticRoot)) await app.register(fastifyStatic,{root:staticRoot,index:'index.html'});
   app.setNotFoundHandler((request,reply)=>reply.code(404).send({error:{code:'NOT_FOUND',message:'El recurso no existe.',requestId:request.id}}));
