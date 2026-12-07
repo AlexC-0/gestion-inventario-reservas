@@ -22,7 +22,7 @@ Referencias oficiales consultadas:
 
 ## Persistencia y permisos
 
-La migración crea usuarios, sesiones, productos, existencias, operaciones idempotentes, movimientos y auditoría de catálogo. No crea tablas de reservas o compensaciones.
+La migración inicial de entrega 1 crea usuarios, sesiones, productos, existencias, operaciones idempotentes, movimientos y auditoría de catálogo. La migración de entrega 2 añade reservas, líneas y eventos; las compensaciones siguen pendientes.
 
 El rol migrador es propietario y el de ejecución no es superusuario, propietario ni miembro del migrador. El arranque verifica proyecto, base, identidad y privilegios. Ejecución puede insertar movimientos y auditoría y no puede modificarlos o borrarlos; tampoco puede cambiar SKU, borrar productos o editar usuarios. Las restricciones y permisos se probaron con el rol real.
 
@@ -30,7 +30,7 @@ El alta inserta producto, fila de existencias cero y auditoría atómicamente. E
 
 ## Transacciones y contención
 
-En apps/api/src/inventory/service.ts, recordMovement reclama primero UNIQUE(actor_id,key), bloquea stock con SELECT FOR UPDATE y después relee el estado del producto y aplica nextPhysical. El orden común futuro es clave, productos por UUID ascendente y reserva existente, seguido de relectura y cambios.
+En apps/api/src/inventory/service.ts, recordMovement reclama primero UNIQUE(actor_id,key), bloquea stock con SELECT FOR UPDATE y después relee el estado del producto y aplica nextPhysical. El orden común es clave, productos por UUID ascendente y reserva existente, seguido de relectura y cambios.
 
 Una lectura sin FOR UPDATE permitiría que dos peticiones vieran F=10, aprobaran cada una una salida de 7 y compitieran al escribir. El bloqueo serializa esa decisión: la segunda lee el saldo ya confirmado y reevalúa F-R.
 
@@ -66,4 +66,48 @@ p12_clean acreditó una base vacía, migración, seed, HTTP y repetición sin ca
 
 El recorrido React se ejecutó sobre p12_dev con un SKU ficticio nuevo y conservado. El puente Chromium mantiene la página en segundo plano: los formularios se activaron con Enter; la navegación utilizó clic forzado o dispatchEvent al no recibir la señal de estabilidad del clic normal. No se acredita una prueba completa del puntero en primer plano. Se observaron F/R/D e historia, sesión y datos después del reinicio real del proceso API, y los controles de Comercial.
 
-El adaptador CLI para una conexión CDP existente queda disponible y no se ejecutó. No hay despliegue público ni terminación TLS real ensayada; Secure se comprobó en integración HTTP inyectada con configuración HTTPS. Reservas, compensaciones, administración y cierre V1 siguen en su entrega prevista.
+El adaptador CLI para una conexión CDP existente queda disponible y no se ejecutó. No hay despliegue público ni terminación TLS real ensayada; Secure se comprobó en integración HTTP inyectada con configuración HTTPS. La evidencia histórica de entrega 1 se conserva. Reservas y cancelación se verifican en entrega 2; confirmación, compensaciones y administración siguen previstas para entrega 3, y el cierre V1 para entrega 4.
+
+## Reservas multilínea y cancelación — entrega 2
+
+La nueva migración 1796648400000_reservations.sql añade cabecera, líneas y eventos, conservando la migración inicial y los datos anteriores. La cabecera guarda creador y motivo, estado y metadatos de cancelación. Las líneas tienen unicidad reserva/producto y cantidades restringidas. Los eventos tienen creación única y un índice parcial impide dos terminales para una reserva. No hay triggers nuevos de reglas coordinadas.
+
+El rol de ejecución solo inserta/consulta estas tablas y actualiza estado, cancelled_by, cancelled_at y cancel_reason de cabecera. No puede cambiar creador, motivo original, líneas o eventos, ni borrarlos. verifyRuntimeIdentity comprueba también estos privilegios al arrancar.
+
+### Una reserva no es una salida
+
+Con físico diez, reservar tres produce 10/3/7. Los productos siguen en el almacén; solo cambia su disponibilidad. Cancelar pasa a 10/0/10 y no genera una entrada, porque no volvió ninguna unidad física. Confirmación y sus salidas se implementarán en entrega 3.
+
+### Bloqueo y atomicidad
+
+apps/api/src/reservations/rules.ts normaliza UUID a minúsculas, rechaza duplicados por distinto caso y ordena productos. El orden de líneas del cuerpo no altera la huella de creación.
+
+En createReservation, de reservations/service.ts, se reclama la clave y lockStock ejecuta ORDER BY product_id FOR UPDATE antes de decidir disponibilidad. La actividad de productos se relee con las existencias bloqueadas. Se comprueban todas las líneas antes del primer cambio; cabecera, retenciones, líneas, evento y respuesta idempotente se confirman juntos. Un fallo posterior a retener tampoco deja una reserva parcial: transaction revierte todo.
+
+Cancelar usa una lectura inicial sin bloqueo para comprobar acceso. El orden de bloqueos se conserva: clave, existencias por UUID y después cabecera FOR UPDATE. Se revalidan usuario, rol, propiedad y estado. UUID de producto no se modifica, por lo que la columna de orden es estable. Este orden común evita que dos reservas con cuerpos inversos adquieran filas en secuencias opuestas. Las salidas y la edición de catálogo siguen bloqueando stock y usando F-R.
+
+ACTIVA libera cantidades exactas y añade un evento; CANCELADA devuelve éxito sin modificar saldos, líneas, motivo original o eventos. CONFIRMADA devuelve 409; no hay endpoint ni acción de confirmación. Si una retención no alcanza la cantidad histórica, se rechaza la cancelación en lugar de reparar el dato automáticamente.
+
+### Idempotencia compartida y presentación
+
+apps/api/src/operations.ts extrae la misma reclamación UNIQUE(actor_id,key) para movimientos y reservas. La huella incluye método, recurso y cuerpo canónico; cancelar usa su recurso explícito. Reutilizar la clave de un movimiento en una reserva, o de una creación en cancelación, devuelve 409. Solo se guardan éxitos en la misma transacción; los rechazos no consumen clave.
+
+La autorización se comprueba antes de responder desde la memoria persistente y de nuevo después de esperas relevantes. Un cambio de rol o activación y la propiedad siguen siendo efectivos aunque exista una respuesta guardada.
+
+Las cancelaciones con claves distintas pueden memorizar resultados de éxito distintos para la misma reserva; el estado bloqueado y la unicidad del evento aseguran una única liberación. La respuesta de una creación repetida puede seguir mostrando ACTIVE después de cancelar. React consulta el detalle y las existencias actuales tras el éxito o replay.
+
+reservation-pending.ts guarda creación y cancelación en claves de sessionStorage separadas por actor y operación. Conserva el cuerpo y UUID de intención al recargar sin tocar p12.pending.<actor> de movimientos. Un conflicto actualiza disponibilidad y conserva cantidades; el descarte de una intención requiere una acción explícita.
+
+### Conciliación de fuentes
+
+sql/reconcile.sql agrega movimientos y líneas de reservas ACTIVAS en CTE independientes antes de unirlas a stock. Así dos movimientos y tres líneas no se convierten en seis aportaciones. Compara F contra libro, R contra retenciones activas, D contra F-R e invariantes en REPEATABLE READ READ ONLY.
+
+apps/api/src/reconciliation.ts comparte el lector y assertReconciled con el ejecutor y las pruebas. Las discrepancias hacen fallar el comando y se muestran; nunca se escriben correcciones. La integración induce y restaura una diferencia para comprobar esa salida de error.
+
+La entrega 2 conserva la evidencia histórica de entrega 1. Los hashes nuevos identifican archivo y bytes exactos. El lockfile histórico se registró con CRLF y Git almacena LF normalizado; se compara su contenido con ese criterio sin atribuir una actualización de dependencias.
+
+### Verificación y límites vigentes
+
+Se ejecutaron 16 unitarias y 33 de integración PostgreSQL: 14 de regresión de inventario y 19 de reservas. Incluyen 50 líneas, máximo de cantidades, veinte reservas concurrentes, carrera con salida, claves compartidas, cancelaciones solapadas, rollback, propiedad, revocación, permisos nativos y conciliación.
+
+El recorrido de React se ejecutó con Chromium Extension-Bridge en su pestaña autorizada, usando fill, selectOption y dispatchEvent. El motivo conservado del textarea recibió aria-label explícito para estabilizar su nombre accesible. El resultado funcional se corroboró con SQL independiente. La interacción íntegra de puntero/teclado nativos y el adaptador CDP opcional no se acreditan. Confirmación, compensación y administración quedan para entrega 3; la V1 permanece abierta.

@@ -11,7 +11,13 @@
 - Transacciones con un único cliente: clave idempotente, productos por UUID ascendente y después reserva.
 - Bloquear existencias antes de decidir cambios; libro y auditoría sin UPDATE/DELETE para ejecución.
 - No editar saldos directamente ni reescribir movimientos o estados terminales.
-- Reservas y compensaciones se implementan en entregas posteriores.
+- Reservas activas multilínea y cancelación implementadas. Confirmación, compensaciones y administración de usuarios corresponden a la entrega 3.
+- Normalizar UUID antes de detectar duplicados, ordenar bloqueos y calcular huellas; el orden del cuerpo no cambia una creación equivalente.
+- Cancelar exige permiso y propiedad vigentes antes de replay, existencias ordenadas y después cabecera bloqueada. Los terminales no se reabren.
+- Mantener claves compartidas por actor entre movimientos y reservas; intenciones de presentación separadas por actor y operación sin sobrescribir movimientos pendientes.
+- Líneas y eventos son inmutables. La cabecera solo permite campos de transición; sin PATCH genérico ni borrado.
+- Conciliar F con movimientos y R con líneas ACTIVAS preagregadas por separado; solo lectura y salida de error si hay discrepancias.
+- Conservar evidencias históricas de entrega 1. Identificar archivo y criterio de bytes de cada hash nuevo; distinguir CRLF local y LF de Git.
 - Mantener claves y cuerpos de intenciones pendientes ante errores de red.
 - Usar únicamente la ventana de proyectos y pestaña actual del navegador conectado; no lanzar Chrome ni tocar formación.
 - Documentar verificaciones ejecutadas y pendientes por separado, con comandos y resultados.

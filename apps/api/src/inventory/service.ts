@@ -1,3 +1,4 @@
+import { claimOperation,completeOperation } from '../operations.js';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { transaction } from '../db.js';
@@ -39,14 +40,9 @@ export async function editProduct(pool:Pool,actorId:string,id:string,input:{name
 export async function recordMovement(pool:Pool,actorId:string,productId:string,key:string,input:MovementInput) {
   const fingerprint=movementFingerprint(productId,input);
   return transaction(pool,async client=>{
-    const operationId=randomUUID();
-    const claim=await client.query('INSERT INTO p12.operations(id,actor_id,key,fingerprint) VALUES($1,$2,$3,$4) ON CONFLICT(actor_id,key) DO NOTHING RETURNING id',
-      [operationId,actorId,key,fingerprint]);
-    if(claim.rowCount===0) {
-      const stored=(await client.query('SELECT fingerprint,response FROM p12.operations WHERE actor_id=$1 AND key=$2',[actorId,key])).rows[0];
-      if(stored.fingerprint!==fingerprint) throw new AppError(409,'IDEMPOTENCY_CONFLICT','Esta clave ya corresponde a otra solicitud completada.');
-      return {body:stored.response as MovementResult,replayed:true};
-    }
+    const claim=await claimOperation<MovementResult>(client,actorId,key,fingerprint);
+    if(claim.replayed)return {body:claim.body,replayed:true};
+    const operationId=claim.operationId;
     // El bloqueo precede a la lectura de estado y a la decisión de disponibilidad.
     const locked=await client.query('SELECT physical::int,reserved::int FROM p12.stock WHERE product_id=$1 FOR UPDATE',[productId]);
     if(!locked.rows[0]) throw new AppError(404,'PRODUCT_NOT_FOUND','El producto no existe.');
@@ -60,7 +56,7 @@ export async function recordMovement(pool:Pool,actorId:string,productId:string,k
       [movementId,productId,actorId,operationId,input.type,input.quantity,input.type==='IN'?input.quantity:-input.quantity,input.reason]);
     const body:MovementResult={id:movementId,operationId,productId,type:input.type,quantity:input.quantity,
       reason:input.reason,physical:next,reserved,available:next-reserved,createdAt:inserted.rows[0].created_at.toISOString()};
-    await client.query('UPDATE p12.operations SET response=$2 WHERE id=$1',[operationId,JSON.stringify(body)]);
+    await completeOperation(client,operationId,body);
     return {body,replayed:false};
   });
 }

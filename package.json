@@ -35,7 +35,9 @@
                     "test:install":  "node --env-file=.env --import tsx scripts/clean-install.ts",
                     "app:start":  "node scripts/server-control.mjs start",
                     "app:restart":  "node scripts/server-control.mjs restart",
-                    "app:stop":  "node scripts/server-control.mjs stop"
+                    "app:stop":  "node scripts/server-control.mjs stop",
+                    "demo:reservations":  "node --env-file=.env --import tsx scripts/prepare-reservation-web.ts",
+                    "test:web:reservations":  "node --env-file=.env scripts/web-test.mjs --reservations"
                 },
     "devDependencies":  {
                             "@eslint/js":  "10.0.1",

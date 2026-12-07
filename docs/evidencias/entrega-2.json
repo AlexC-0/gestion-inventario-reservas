@@ -1,0 +1,650 @@
+{
+  "project": "P12",
+  "delivery": 2,
+  "status": "comprobado",
+  "v1Closed": false,
+  "recordedAtUtc": "2026-12-07T12:45:15.986Z",
+  "timezone": "Europe/Madrid",
+  "git": {
+    "branch": "main",
+    "head": "77512556ffa6bcbdabc03291099aefe859138e03",
+    "remote": "https://github.com/AlexC-0/gestion-inventario-reservas.git",
+    "state": "modificaciones locales sin staging ni commits de entrega 2"
+  },
+  "environment": {
+    "platform": "win32",
+    "node": "v24.13.0",
+    "npm": "11.6.2",
+    "postgres": "18.7",
+    "databases": {
+      "development": "p12_dev",
+      "integration": "p12_test"
+    }
+  },
+  "migrations": {
+    "newFile": "apps/api/migrations/1796648400000_reservations.sql",
+    "initialFile": "apps/api/migrations/1796634000000_inventory.sql",
+    "initialFileUnchanged": true,
+    "incremental": [
+      {
+        "database": "p12_dev",
+        "preserved": true,
+        "tableCounts": {
+          "users": 3,
+          "sessions": 1,
+          "products": 3,
+          "stock": 3,
+          "movements": 4,
+          "catalog_audit": 3,
+          "operations": 4
+        }
+      },
+      {
+        "database": "p12_test",
+        "preserved": true,
+        "tableCounts": {
+          "users": 3,
+          "sessions": 30,
+          "products": 56,
+          "stock": 56,
+          "movements": 116,
+          "catalog_audit": 68,
+          "operations": 116
+        }
+      }
+    ],
+    "reapplication": {
+      "development": 0,
+      "integration": 0
+    },
+    "comparison": "JSON de filas ordenadas por clave; hashes detallados privados en incremental-migration.json"
+  },
+  "verification": {
+    "commands": [
+      "npm run verify",
+      "npm run typecheck",
+      "npm run lint",
+      "npm run build",
+      "npm run test:integration",
+      "npm run db:migrate",
+      "npm run db:test:prepare",
+      "npm run demo:reservations",
+      "npm run db:reconcile",
+      "npm audit"
+    ],
+    "unit": {
+      "passed": 16,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 33,
+      "failed": 0,
+      "inventoryRegression": 14,
+      "reservations": 19
+    },
+    "auditVulnerabilities": 0
+  },
+  "checks": {
+    "functional": {
+      "expected": "10/3/7 → 10/0/10; segunda cancelación sin efecto",
+      "observed": {
+        "state": {
+          "physical": 10,
+          "reserved": 0,
+          "available": 10,
+          "movements": 1,
+          "ledger": 10
+        },
+        "events": [
+          "CREATED",
+          "CANCELLED"
+        ]
+      }
+    },
+    "multiline": {
+      "expected": "retención y liberación 4/5; físico y libro intactos",
+      "observed": "comprobado"
+    },
+    "atomicRejection": {
+      "expected": "409/400; ninguna retención parcial ni clave huérfana; posterior retry válido",
+      "observed": "comprobado"
+    },
+    "validation": {
+      "expected": "400 en entradas inválidas y clave ausente; 404 producto inexistente; sin efectos",
+      "observed": "comprobado"
+    },
+    "concurrency": {
+      "expected": "5 éxitos,15 conflictos;10/10/0;5 activas;solo entrada",
+      "observed": {
+        "statuses": [
+          201,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          409,
+          201,
+          201,
+          201,
+          201
+        ],
+        "balance": {
+          "physical": 10,
+          "reserved": 10,
+          "available": 0,
+          "movements": 1,
+          "ledger": 10
+        },
+        "waits": [
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "transactionid",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "tuple",
+            "key_claim": false,
+            "ordered_stock": true
+          }
+        ]
+      }
+    },
+    "movementRace": {
+      "expected": "solo una operación gana, D=3",
+      "observed": {
+        "statuses": [
+          409,
+          201
+        ],
+        "balance": {
+          "physical": 3,
+          "reserved": 0,
+          "available": 3,
+          "movements": 2,
+          "ledger": 3
+        },
+        "waits": [
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "tuple",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "transactionid",
+            "key_claim": false,
+            "ordered_stock": false
+          }
+        ]
+      }
+    },
+    "idempotency": {
+      "expected": "reordenación/caso UUID reproduce; cambios409; aislamiento actor; clave compartida; persistencia reinicio; GET actual tras replay histórico",
+      "observed": "comprobado"
+    },
+    "sameKeyCreation": {
+      "expected": "un INSERT espera UNIQUE; una cabecera y una retención",
+      "observed": {
+        "waits": [
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "transactionid",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "transactionid",
+            "key_claim": true,
+            "ordered_stock": false
+          }
+        ],
+        "balance": {
+          "physical": 10,
+          "reserved": 4,
+          "available": 6,
+          "movements": 1,
+          "ledger": 10
+        }
+      }
+    },
+    "cancellationRace": {
+      "expected": "todas200;una liberación/un evento; cambio de cuerpo409; replay tras reinicio",
+      "observed": {
+        "waits": [
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "tuple",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "tuple",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "tuple",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "tuple",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "transactionid",
+            "key_claim": false,
+            "ordered_stock": true
+          },
+          {
+            "wait_event_type": "Lock",
+            "wait_event": "transactionid",
+            "key_claim": true,
+            "ordered_stock": false
+          }
+        ],
+        "balance": {
+          "physical": 10,
+          "reserved": 0,
+          "available": 10,
+          "movements": 1,
+          "ledger": 10
+        }
+      }
+    },
+    "lockOrder": {
+      "expected": "dos201, mismo ORDER BY UUID antes de FOR UPDATE; sin interbloqueo",
+      "observed": [
+        {
+          "wait_event_type": "Lock",
+          "wait_event": "transactionid",
+          "key_claim": false,
+          "ordered_stock": true
+        },
+        {
+          "wait_event_type": "Lock",
+          "wait_event": "tuple",
+          "key_claim": false,
+          "ordered_stock": true
+        }
+      ]
+    },
+    "createRollback": {
+      "expected": "500 controlado después de UPDATE; rollback total y reintento único",
+      "observed": "comprobado; trigger retirado en finally"
+    },
+    "cancelRollback": {
+      "expected": "rollback de estado, retenciones, evento nuevo y clave; reintento libera una vez",
+      "observed": "comprobado; trigger retirado en finally"
+    },
+    "permissions": {
+      "expected": "401/403, propiedad antes de replay; admin cancela ajena; sin PATCH o confirmación",
+      "observed": "comprobado"
+    },
+    "stockAndState": {
+      "expected": "no consumir reservado, no desactivar y no cancelar CONFIRMADA",
+      "observed": "comprobado; fixture terminal restaurado"
+    },
+    "databasePermissions": {
+      "expected": "42501 en mutación histórica, 23514 en cantidad/estado inválidos",
+      "observed": "comprobado"
+    },
+    "listing": {
+      "expected": "filtros propias/equipo y estado; límite 10/20/50; páginas",
+      "observed": "comprobado"
+    },
+    "boundaries": {
+      "expected": "50 líneas distintas y 1.000.000 unidades válidas; liberación exacta",
+      "observed": "comprobado en PostgreSQL"
+    },
+    "constraintMapping": {
+      "expected": "23505 de reserva → 409 RESOURCE_CONFLICT, sin referencia a SKU ni efectos",
+      "observed": "comprobado"
+    },
+    "reconciliation": {
+      "expected": "preagregación sin multiplicar JOIN; F14/R5/D9; discrepancia detectada y comando falla",
+      "observed": "comprobado; discrepancia retirada en finally",
+      "products": 203
+    }
+  },
+  "overlap": {
+    "method": "Conexión de control mantiene SELECT FOR UPDATE; pool observador del mismo rol consulta pg_stat_activity y pg_blocking_pids antes de liberar.",
+    "reservationsWaiting": 2,
+    "sameKeyWaiting": 2,
+    "cancellationWaiting": 6,
+    "detailedPrivateEvidence": ".local/evidence/delivery-2/reservations.json"
+  },
+  "browser": {
+    "command": "Playwright conectado: scripts/browser-reservations.mjs → reservationWebFlow",
+    "database": "p12_dev",
+    "products": [
+      {
+        "sku": "WEB-R2-A-1796646556980",
+        "physical": 10
+      },
+      {
+        "sku": "WEB-R2-B-1796646557079",
+        "physical": 8
+      }
+    ],
+    "expected": {
+      "created": {
+        "a": {
+          "physical": 10,
+          "reserved": 3,
+          "available": 7
+        },
+        "b": {
+          "physical": 8,
+          "reserved": 2,
+          "available": 6
+        }
+      },
+      "cancelled": {
+        "a": {
+          "physical": 10,
+          "reserved": 0,
+          "available": 10
+        },
+        "b": {
+          "physical": 8,
+          "reserved": 0,
+          "available": 8
+        }
+      },
+      "operationsReadOnly": true
+    },
+    "observed": {
+      "created": {
+        "a": {
+          "physical": 10,
+          "reserved": 3,
+          "available": 7
+        },
+        "b": {
+          "physical": 8,
+          "reserved": 2,
+          "available": 6
+        }
+      },
+      "cancelled": {
+        "a": {
+          "physical": 10,
+          "reserved": 0,
+          "available": 10
+        },
+        "b": {
+          "physical": 8,
+          "reserved": 0,
+          "available": 8
+        }
+      },
+      "cancelledReference": "606c80da",
+      "activeReference": "ca798531",
+      "operationsReadOnly": true,
+      "activeReadOnly": {
+        "physical": 10,
+        "reserved": 1,
+        "available": 9
+      },
+      "interaction": "Formularios y navegación con dispatchEvent en pestaña existente; puntero y teclado nativos no acreditados íntegramente",
+      "url": "http://localhost:3000/",
+      "browser": "Extension-Bridge",
+      "build": "/assets/index-pSwBQceO.js"
+    },
+    "sqlCorroboration": {
+      "reservations": [
+        {
+          "reference": "606c80da",
+          "status": "CANCELLED",
+          "createdEvents": 1,
+          "cancelledEvents": 1
+        },
+        {
+          "reference": "ca798531",
+          "status": "ACTIVE",
+          "createdEvents": 1,
+          "cancelledEvents": 0
+        }
+      ],
+      "products": [
+        {
+          "sku": "WEB-R2-A-1796646556980",
+          "movements": 1,
+          "physicalLedger": 10
+        },
+        {
+          "sku": "WEB-R2-B-1796646557079",
+          "movements": 1,
+          "physicalLedger": 8
+        }
+      ]
+    },
+    "correctedFinding": "El textarea con contenido necesitaba un nombre accesible explícito para el puente. Corregido y recorrido repetido con nuevos productos.",
+    "limitations": [
+      "Puente Extension-Bridge en pestaña existente; eventos DOM. No acredita íntegramente puntero/teclado nativos.",
+      "No se ejecutó el adaptador CDP opcional."
+    ],
+    "conclusion": "comprobado"
+  },
+  "reconciliation": {
+    "database": "p12_dev",
+    "products": 7,
+    "differences": 0,
+    "activeReservedUnits": 1
+  },
+  "hashCriteria": {
+    "sourceInventory": "Archivos modificados y nuevos respecto a HEAD (git diff más archivos no rastreados). SHA-256 de bytes locales exactos por archivo. El agregado es SHA-256 del JSON compacto de sourceInventory en orden de ruta. Se excluye únicamente este recibo para evitar autorreferencia.",
+    "lockfile": {
+      "path": "package-lock.json",
+      "rawSha256": "fcdd7c7ff67bf5a0cab5e6243d3f3221bf6be5540ac6fdb1e4f2f7448758812b",
+      "lfNormalizedSha256": "f28c5aa02b09738e5e6f72feb949e39a71eb9684f2283c42c8e0152828d280dc",
+      "headGitBlobSha256": "f28c5aa02b09738e5e6f72feb949e39a71eb9684f2283c42c8e0152828d280dc",
+      "lfCriterion": "UTF-8; sustituir únicamente CRLF por LF.",
+      "dependencyContentUnchanged": true,
+      "delivery1RecordedSha256": "fcdd7c7ff67bf5a0cab5e6243d3f3221bf6be5540ac6fdb1e4f2f7448758812b"
+    },
+    "screenshot": {
+      "path": ".local/evidence/delivery-2/browser.png",
+      "sha256": "3f65345e42ad7d4e2ca57bb26cab9a58f20655932849944550d736a06f3dc20d",
+      "criterion": "bytes PNG exactos"
+    },
+    "servedBuild": {
+      "path": "apps/web/dist/assets/index-pSwBQceO.js",
+      "sha256": "749201caa8d63f5d7fd2a1c7b99d6f0efa007207814e9f08fda83ba8787f48d5",
+      "criterion": "bytes exactos del artefacto servido"
+    }
+  },
+  "sourceInventory": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "53c7bb68a2892856c62cfcc893519f58ae10d99b21e476f27e4b319a4dbd5a90",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "README.md",
+      "sha256": "7788d0006378c0acf70c54ff894d52871983b79ba6f0e4b21dd8a1c8a4468a31",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/migrations/1796648400000_reservations.sql",
+      "sha256": "6bbc59c110b7d37f21c26f1641c75a891634a32cb24c4e2a92ea0641cd129cf8",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/app.ts",
+      "sha256": "a1951ff3cde8e160d047f4e06025afbcc82b94648099375051e3e6f96afda4ab",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/inventory/service.ts",
+      "sha256": "9ffa016c7c9bd468e30cbc040812d02ba617cd127b14f17ea00abd7a2507aa7a",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/operations.ts",
+      "sha256": "239b9e3324337546e8fbf59c4a3376d8946874c9f1ab61468204f94c106ec0ec",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/reconciliation.ts",
+      "sha256": "93f70b43e43e7f17398009f3017c24071235c5fd1d3a0a36aba087803b78bb40",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/reservations/routes.ts",
+      "sha256": "4b06d9f1e1a953abf5696d51a5b1cde0f42393221636e49b5d851cb6fb72b3ed",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/reservations/rules.ts",
+      "sha256": "1163c1354c4f41254682440a6062d8fc75e0b89d0d5e3e7301c987d17425d557",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/reservations/service.ts",
+      "sha256": "eb004950cec4d384badb55dd537a3026dc016377525f9a9a3dcbd87a188b3afb",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/api/src/runtime-identity.ts",
+      "sha256": "e6ad6856835d9bd3b3aac740ce095ef618f538f554002dde46ac89ea0f98a0e6",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/web/src/App.tsx",
+      "sha256": "6e1e5c8dd619c8061cf526a490fdca84a9918885bbee0abeaa34ee07bdffd869",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/web/src/Reservations.tsx",
+      "sha256": "8afb2f443e32a23bc311d89c64122e975504cec92b0bc692f70713f4f4d04e9c",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/web/src/reservation-pending.ts",
+      "sha256": "7c9dfef21ca9bf46cbc36f03ac7babcd657cb68c01218757e93a6ac7c0bc7dca",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/web/src/style.css",
+      "sha256": "d05f06df9c5126984e0473ce84a96d08670af2df12d51100bba01e2fa6556388",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "apps/web/src/types.ts",
+      "sha256": "89b67e2eb654a2f4a3c5a7749d145bf8354bcb32fb0db90b9dcb6ac3013b40f6",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "docs/DECISIONS.md",
+      "sha256": "89aa38346a90f747bd46d4b74b38a80fb49c7fe16a29bc8c6a8ae85cb47137c6",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "docs/PROJECT_BRIEF.md",
+      "sha256": "e2e503579b1eb0b5b14a2dbb9a10b43050ed22a1e5c0742131d1df743303606e",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "docs/STATUS.md",
+      "sha256": "7fa02d73cc7031c147364d24b325b36c89e1fca9415966d7466313b0e03c0bcb",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "docs/evidencias/ENTREGA_2.md",
+      "sha256": "1c1ed14636fc957a1e3dc1e866ec3295787147740355193e69539e19a7ecd559",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "package.json",
+      "sha256": "b4698a68f2acdd28706b9cedffebf69ab8d57609947f78d57ad18522822d0fac",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "scripts/browser-reservations.mjs",
+      "sha256": "57b12480d8b9e336c84cc3bb9a9b3f9566ea845327d883fe3492a8098bdee636",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "scripts/prepare-reservation-web.ts",
+      "sha256": "f59bec226fd50264bfd1ad1e4a8a56051f3fcd46e973959ed2138de241e13125",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "scripts/reconcile.ts",
+      "sha256": "7dc5f06154a6cd6a7a976a4af2961eb44d1f614a787f11a5f1f0d13d24baf07b",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "scripts/web-test.mjs",
+      "sha256": "dfa876bbf9107eba138287706aca92c3e88cca463918565cc86b5953e5843c13",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "sql/reconcile.sql",
+      "sha256": "5e6a990f3e1708ccc911711e6f91666c2aca543bf52b454278d72c38eee6c11d",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "tests/integration/inventory.test.ts",
+      "sha256": "8ec871a459012c08831b20af493f198f35e026a36b05e341016b766e9d6edaad",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "tests/integration/reservations.test.ts",
+      "sha256": "b6c29d6d9858d631591c8761018951623ad6c61be8c043c116c9d2cfeb7dc20b",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "tests/unit/reservations.test.ts",
+      "sha256": "5331be581c52082475c93fa369f4dc3858dddee6354f8c0cd00c582c8ff5fbde",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "vitest.config.ts",
+      "sha256": "6c812a2cabb228feead54625529d65478b5102a96436dd471c7cdc8af566f583",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    },
+    {
+      "path": "vitest.integration.config.ts",
+      "sha256": "2bfc112843e6eada297b4019a8f40443bcbf9c09d0972c20bd410512261a448d",
+      "criterion": "bytes locales exactos; sin normalización de saltos de línea"
+    }
+  ],
+  "sourceInventorySha256": "1bdb7aeeb6b4a94cc9cbb6430be1ea8a28f6d7fcd3ef7c253b8bc53fa41bf57e",
+  "historicalEvidence": {
+    "unchanged": [
+      "apps/api/migrations/1796634000000_inventory.sql",
+      "package-lock.json",
+      "docs/evidencias/ENTREGA_1.md",
+      "docs/evidencias/entrega-1.json"
+    ],
+    "statement": "Los resultados y hashes de entrega 1 se conservan; no representan una nueva ejecución."
+  },
+  "limitations": [
+    "Interacción nativa íntegra de puntero/teclado no acreditada; recorrido funcional mediante eventos DOM del puente existente.",
+    "Adaptador CDP opcional no ejecutado.",
+    "Sin despliegue TLS real en este entorno."
+  ],
+  "nextDelivery": "Confirmación, compensaciones y administración de usuarios; V1 abierta."
+}

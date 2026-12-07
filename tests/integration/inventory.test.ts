@@ -56,7 +56,7 @@ afterAll(async()=>{
   if(app)await app.close();
   await pool.end();await owner.end();
   await mkdir('.local/evidence',{recursive:true});
-  await writeFile('.local/evidence/integration.json',JSON.stringify(observations,null,2));
+  await writeFile('.local/evidence/delivery-2/inventory-regression.json',JSON.stringify(observations,null,2));
 });
 describe('HTTP y PostgreSQL real',()=>{
   it('rechaza base de desarrollo antes de cualquier preparación',async()=>{
@@ -303,7 +303,7 @@ describe('HTTP y PostgreSQL real',()=>{
       const balances=entries.flatMap(entry=>entry.rows).filter(row=>'reconciled' in row);
       expect(balances.length).toBeGreaterThan(0);
       expect(balances.every(row=>row.reconciled===true)).toBe(true);
-      scenarios.reconciliation={expected:'físico=SUM(delta),R=0,D=F en todos los fixtures',observed:'cumplido',products:balances.length};
+      scenarios.reconciliation={expected:'F=SUM(delta),R=reservas ACTIVAS,D=F-R en la base',observed:'cumplido',products:balances.length};
     }finally{client.release();}
   });
 });

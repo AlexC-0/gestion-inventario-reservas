@@ -1,7 +1,7 @@
+import { Reservations } from './Reservations';
+import type { User,Product } from './types';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, setCsrf } from './api';
-type User={id:string;username:string;displayName:string;role:'OPERATIONS'|'SALES'|'ADMIN'};
-type Product={id:string;sku:string;name:string;active:boolean;physical:number;reserved:number;available:number};
 type History={items:{id:string;type:'IN'|'OUT';quantity:number;reason:string;actor:string;createdAt:string}[];page:number;hasNext:boolean};
 type Pending={actorId:string;productId:string;key:string;body:{type:'IN'|'OUT';quantity:number;reason:string}};
 const roleNames={OPERATIONS:'Operaciones',SALES:'Comercial',ADMIN:'Administración'};
@@ -11,6 +11,7 @@ function describe(error:unknown) {
     : 'No se ha podido confirmar la respuesta. Comprueba la conexión y reintenta la misma operación.';
 }
 export function App() {
+  const [view,setView]=useState<'inventory'|'reservations'>('inventory');
   const [user,setUser]=useState<User|null>(null),[checking,setChecking]=useState(true);
   const [products,setProducts]=useState<Product[]>([]),[selected,setSelected]=useState<Product|null>(null);
   const [history,setHistory]=useState<History|null>(null),[page,setPage]=useState(1);
@@ -67,7 +68,7 @@ export function App() {
   }
   async function logout() {
     setBusy(true);setError('');
-    try {await api('/logout','POST');setCsrf('');setUser(null);setSelected(null);setProducts([]);setPending(null);setNotice('Sesión cerrada.');}
+    try {await api('/logout','POST');setCsrf('');setView('inventory');setUser(null);setSelected(null);setProducts([]);setPending(null);setNotice('Sesión cerrada.');}
     catch(err) {setError(describe(err));}
     finally {setBusy(false);}
   }
@@ -122,11 +123,12 @@ export function App() {
   </main>;
   return <div className="app-shell">
     <aside className="sidebar"><a className="brand" href="/">P12<span>Inventario</span></a><p className="nav-label">ESPACIO DE TRABAJO</p>
-      <button className="nav-item" onClick={()=>{setSelected(null);setCreating(false);}}>▦ &nbsp; Catálogo</button>
-      <div className="sidebar-bottom"><span className="status-dot"/> Entrega 1<p>Inventario operativo<br/>Datos ficticios del equipo</p></div>
+      <button className="nav-item" onClick={()=>{setView('inventory');setSelected(null);setCreating(false);}}>▦ &nbsp; Catálogo</button>
+      <button className="nav-item" onClick={()=>{setView('reservations');setSelected(null);setCreating(false);}}>▤ &nbsp; Reservas</button>
+      <div className="sidebar-bottom"><span className="status-dot"/> Entrega 2<p>Inventario operativo<br/>Datos ficticios del equipo</p></div>
     </aside>
     <div className="workspace"><header className="topbar"><span>Gestión de existencias</span><div className="session"><span>{user.displayName}<small>{roleNames[user.role]}</small></span><button className="secondary small" disabled={busy} onClick={()=>void logout()}>Cerrar sesión</button></div></header>
-      <main className="content"><div className="eyebrow">INVENTARIO / {selected?'DETALLE':'CATÁLOGO'}</div>
+      <main className="content">{view==='reservations'?<Reservations user={user} products={products} refreshProducts={()=>refresh()}/>:<><div className="eyebrow">INVENTARIO / {selected?'DETALLE':'CATÁLOGO'}</div>
         <div className="page-heading"><div><h1>{selected?selected.name:'Catálogo de productos'}</h1><p className="muted">{selected?selected.sku:'Existencias, disponibilidad y un historial para cada producto.'}</p></div>
           {selected?<button className="secondary" onClick={()=>{setSelected(null);setCreating(false);}}>Volver al catálogo</button>
             :canWrite&&<button disabled={busy} onClick={()=>setCreating(!creating)}>{creating?'Cerrar formulario':'+ Nuevo producto'}</button>}</div>
@@ -148,7 +150,7 @@ export function App() {
           </tbody></table></div>
           {!loading&&products.length===0&&<p className="empty">Todavía no hay productos. Crea el primero con saldo cero.</p>}
           {!loading&&products.length>0&&!products.some(p=>(p.name+' '+p.sku).toLowerCase().includes(search.toLowerCase()))&&<p className="empty">No hay productos que coincidan.</p>}
-          <p className="table-note">Disponible = físico − reservado. Las reservas se incorporan en la siguiente entrega.</p>
+          <p className="table-note">Disponible = físico − reservado. Consulta y gestiona retenciones en Reservas.</p>
         </section>}
         {selected&&<>
           <div className="balances" aria-label="Existencias del producto">
@@ -177,6 +179,7 @@ export function App() {
           </form><p className="footnote">El SKU se conserva. La desactivación exige cero existencias y cero reservas.</p></section>}
         </>}
         <footer>P12 · Libro trazable · Todas las existencias se consultan en el servidor</footer>
+      </>}
       </main>
     </div>
   </div>;

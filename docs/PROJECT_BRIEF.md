@@ -20,7 +20,7 @@ Todos los roles consultan catálogo, F/R/D e historia del equipo. Operaciones ma
 
 ## Entregas y aceptación
 
-1. Login/logout y tres roles, catálogo, entradas/salidas, historial, PostgreSQL, idempotencia y contención. R=0; el servicio usa F-R.
+1. Login/logout y tres roles, catálogo, entradas/salidas, historial, PostgreSQL, idempotencia y contención. Históricamente R=0 en entrega 1; el servicio usa F-R.
 2. Reservas multilínea activas y cancelación desde React; demostrar sobreventa, salidas frente a reservas, liberación y rollback multilínea.
 3. Confirmación, compensación, conciliación completa y administración; demostrar carreras terminales, propiedad y revocación.
 4. Correcciones, instalación limpia, demostración y matriz final, sin ampliar funciones.
@@ -29,4 +29,8 @@ La entrega 1 requiere recorrido React/API/PostgreSQL con 10 de entrada y 3 de sa
 
 La V1 completa exige 10/3/confirmación→7/0/7; cancelación exacta; veinte reservas de 2 sobre 10→cinco éxitos/quince conflictos; carrera confirmar/cancelar con un único terminal; reintentos sin duplicación; conciliación física y reservada; permisos, cantidades y estados válidos; correcciones trazables e instalación reproducible. Cierre en entrega 4.
 
-Fuera: pagos, facturación, transporte, varios almacenes, fracciones, lotes, series, expiración automática, confirmación parcial, integraciones, microservicios, colas, caché e infraestructura adicional. Reservas y compensaciones quedan diseñadas aquí y no se crean tablas vacías para ellas.
+Fuera: pagos, facturación, transporte, varios almacenes, fracciones, lotes, series, expiración automática, confirmación parcial, integraciones, microservicios, colas, caché e infraestructura adicional. Las reservas activas y cancelación están implementadas en entrega 2. Confirmación, compensaciones y administración siguen planificadas para entrega 3.
+
+## Aceptación de entrega 2
+
+Comprobadas creación/cancelación React–PostgreSQL, reserva multilínea atómica, 20×2 sobre 10 con cinco éxitos/quince conflictos, carrera salida/reserva con un único ganador, cancelaciones idempotentes, propiedad y roles vigentes, rollback, historia inmutable, límites y conciliación de ambas fuentes. Las 14 pruebas de regresión de entrega 1 se ejecutan junto a los 19 escenarios nuevos. Las limitaciones del puente de navegador se distinguen del resultado funcional en STATUS y evidencias.
