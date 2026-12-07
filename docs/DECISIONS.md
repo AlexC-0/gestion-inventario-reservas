@@ -1,147 +1,59 @@
-# Decisiones técnicas
+# Decisiones técnicas de la V1
 
-## Entorno y versiones
+## Stack y aislamiento
 
-P12 tiene raíz Git propia y datos ficticios propios. El entorno comprobado es Windows x64, Node 24.13.0 LTS y npm 11.6.2. npm workspaces organiza apps/api y apps/web; se fijan dependencias exactas y un lockfile.
+Se conserva el stack declarado: React/TypeScript, Fastify, pg y migraciones SQL, con versiones exactas y un lockfile. SQL explícito permite controlar el cliente y el orden de bloqueos sin transacciones implícitas de otra capa. PostgreSQL real acredita restricciones y contención; SQLite o mocks no sustituyen esa prueba.
 
-Fastify 5.12.8 valida JSON Schema sin coerción de cantidades ni eliminación silenciosa de propiedades. pg 8.23.1 ejecuta SQL parametrizado con clientes explícitos. node-pg-migrate 9.0.1 aplica SQL versionado con bloqueo de migraciones y transacción única. React 19.3.1 y Vite 8.4.1 forman la interfaz. TypeScript 6.0.3 es compatible con typescript-eslint 8.74.0.
+El PostgreSQL portable oficial de P12 evita modificar servicios globales. Desarrollo, integración y ensayo limpio usan bases propias verificadas, con propietario migrador separado del rol mínimo de ejecución. La instalación limpia reutiliza ese servidor; no acredita reinstalación del motor.
 
-PostgreSQL 18.7 portable procede del archivo oficial EDB enlazado desde PostgreSQL. Se verificó SHA-256 ead0bbc27fb678fa24dcf86b738981323042abd073c744103bf7f3aed23f9a33. Se extraen solo binarios, bibliotecas y recursos del servidor. No es una emulación de PostgreSQL.
+## Atomicidad, idempotencia y bloqueos
 
-Docker está instalado pero su motor no arranca; WSL tiene LxssManager deshabilitado y Windows denegó su cambio por permisos administrativos. Se usa el proceso portable local, sin necesidad de cambiar esos servicios. El control de arranque redirige handles a un registro privado para evitar que Windows deje esperando al proceso de preparación.
+transaction obtiene un cliente pg para toda la operación. BEGIN READ COMMITTED, clave, stock, reserva, libro, evento, respuesta y COMMIT comparten ese cliente. Un fallo revierte todo. lock_timeout es tres segundos; deadlock/serialización admiten como máximo dos reintentos completos adicionales.
 
-Referencias oficiales consultadas:
+La transacción evita efectos parciales; la idempotencia evita repetir una intención exitosa. UNIQUE(actor_id,key) coordina reintentos concurrentes, y la huella incluye método, recurso y cuerpo canónico. Otra solicitud con la misma clave devuelve 409. Solo se confirma la respuesta exitosa; un trigger diferido impide claves incompletas.
 
-- [Fastify: validación](https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/).
-- [node-postgres: transacciones y cliente único](https://node-postgres.com/features/transactions).
-- [node-pg-migrate: API](https://salsita.github.io/node-pg-migrate/api).
-- [PostgreSQL 18: bloqueos](https://www.postgresql.org/docs/18/explicit-locking.html).
-- [PostgreSQL: distribución Windows](https://www.postgresql.org/download/windows/).
-- [Node.js 24: crypto y scrypt](https://nodejs.org/docs/latest-v24.x/api/crypto.html).
-- [React](https://react.dev/learn), [Vite](https://vite.dev/guide/) y [Playwright: aserciones](https://playwright.dev/docs/test-assertions).
+El orden es clave, stock por UUID ascendente y cabecera de reserva. Leer F=10 sin bloquear permitiría aprobar dos salidas de 7; FOR UPDATE hace releer el saldo vigente. Un orden estable reduce ciclos de espera. Las pruebas mantienen bloqueos desde otra conexión y observan pg_stat_activity/pg_blocking_pids antes de liberarlos.
 
-## Persistencia y permisos
+## Estados y correcciones
 
-La migración inicial de entrega 1 crea usuarios, sesiones, productos, existencias, operaciones idempotentes, movimientos y auditoría de catálogo. La migración de entrega 2 añade reservas, líneas y eventos. La tercera añade confirmaciones, referencias de movimientos y auditoría de accesos.
+Reservar aumenta R; cancelar libera R sin entrada física. Confirmar q cambia F y R conjuntamente: (F-q)-(R-q)=F-R. Así D no se descuenta dos veces y el CHECK no falla por un estado intermedio.
 
-El rol migrador es propietario y el de ejecución no es superusuario, propietario ni miembro del migrador. El arranque verifica proyecto, base, identidad y privilegios. Ejecución puede insertar movimientos y auditoría y no puede modificarlos o borrarlos; tampoco puede cambiar SKU, borrar productos o cambiar identidad/username de usuarios. Entrega 3 concede únicamente INSERT y UPDATE de nombre visible, rol, activación y hash para la administración autenticada. Las restricciones y permisos se probaron con el rol real.
+La cabecera bloqueada impide que claves distintas consuman dos veces una reserva. Repetir el mismo terminal tiene éxito sin nuevos efectos; cruzar terminales devuelve 409. Una salida por línea tiene FK compuesta e índice único. No existe edición de cantidades ni reapertura.
 
-El alta inserta producto, fila de existencias cero y auditoría atómicamente. Editar o desactivar bloquea existencias antes de releer estado y exige F=R=0 para desactivar. El saldo no está expuesto como una escritura del API.
+Compensar conserva el original e inserta el delta opuesto completo. Exige producto activo, disponibilidad si resta y máximo físico si suma; no cambia R. La referencia única al original coordina competidores y la FK conserva producto/cantidad. La regla de signo y prohibición de cadenas se comprueba en servicio y conciliación.
 
-## Transacciones y contención
+Una salida de confirmación compensada sigue siendo la salida histórica de su línea. La reserva continúa CONFIRMED: el nuevo IN corrige F sin recrear retenciones. Editar o eliminar el original perdería esa explicación.
 
-En apps/api/src/inventory/service.ts, recordMovement reclama primero UNIQUE(actor_id,key), bloquea stock con SELECT FOR UPDATE y después relee el estado del producto y aplica nextPhysical. El orden común es clave, productos por UUID ascendente y reserva existente, seguido de relectura y cambios.
+## Accesos
 
-Una lectura sin FOR UPDATE permitiría que dos peticiones vieran F=10, aprobaran cada una una salida de 7 y compitieran al escribir. El bloqueo serializa esa decisión: la segunda lee el saldo ya confirmado y reevalúa F-R.
+Las sesiones usan tokens opacos aleatorios, hash en PostgreSQL, cookie HttpOnly/SameSite, CSRF y origen. Las contraseñas mantienen scrypt N=131072, r=8, p=1, maxmem=256 MiB y sal aleatoria. No se guardan secretos ni huellas rápidas de contraseñas en operaciones, auditorías o almacenamiento de navegador.
 
-apps/api/src/db.ts obtiene un cliente del pool y lo utiliza para BEGIN READ COMMITTED, reclamación, bloqueo, actualización, inserción del movimiento, respuesta idempotente y COMMIT. Ante error, ROLLBACK; siempre se libera el cliente. lock_timeout es 3 segundos. Deadlock y serialización permiten como máximo dos reintentos completos adicionales; no se repiten sentencias de una transacción abortada ni conflictos de negocio.
+Los cambios de rol, activación y contraseña revocan sesiones en la misma transacción que auditoría. El objetivo se bloquea FOR NO KEY UPDATE: coordina autorizaciones FOR SHARE y permite revocar mientras otro comando mantiene el KEY SHARE de una FK y espera stock.
 
-La prueba mantiene el bloqueo desde una conexión diferente y observa pg_stat_activity con el mismo rol mínimo de ejecución. La observación no necesita permisos adicionales sobre sesiones ajenas. Se registran múltiples procesos en espera antes de liberar el bloqueo, y una segunda prueba observa la espera en el INSERT de la clave UNIQUE.
+Después de adquirir el bloqueo, requireCurrentActor consulta la sesión en otra sentencia para ver revocaciones confirmadas durante la espera. Login vuelve a comprobar usuario activo y el hash verificado antes de crear sesión. La prueba de cambio concurrente de contraseña impide recuperar acceso con la antigua.
 
-Ejemplo para modificar el test de contención: antes de ejecutar, con entrada 14, diez solicitudes de salida 3 y claves distintas, se calcula floor(14/3)=4 éxitos, 10-4=6 conflictos, físico 14-4×3=2 y cinco movimientos en total. Cambiar solo el escenario correspondiente en tests/integration/inventory.test.ts, su entrada, expectativas y título. Mantener el bloqueo de control y las comprobaciones de solapamiento.
+pg_advisory_xact_lock(12003,1) serializa administración entre instancias; se relee el conjunto activo antes de quitar un administrador. No depende de mutex en memoria y la espera es acotada. Las pruebas con dos instancias y orden invertido conservan exactamente un administrador.
 
-## Idempotencia
+Los formularios de acceso no memorizan cuerpos secretos ni se reintentan automáticamente. Se vacía el control protegido antes de esperar; ante respuesta incierta se consulta usuario/auditoría. sessionRevoked o 401 conducen al acceso.
 
-La huella incluye método, recurso UUID normalizado y cuerpo validado con campos en orden estable. Conserva los valores de las cadenas: cambiar espacios del motivo también produce conflicto tras un éxito. Claves de actores distintos están aisladas.
+## Conciliación y presentación
 
-INSERT ON CONFLICT coordina la reclamación. Solo se confirma la respuesta de éxito; un trigger de restricción diferido impide confirmar operaciones incompletas. Si hay rollback desaparecen clave y cambios. Un éxito repetido devuelve la misma respuesta; una petición diferente con la misma clave devuelve 409. El API autoriza con usuario activo y rol vigente antes de consultar la respuesta guardada.
+sql/reconcile.sql ejecuta balance y trazas en una sola instantánea REPEATABLE READ READ ONLY. Preagrega libro y líneas ACTIVAS por separado, evitando multiplicación por JOIN. Comprueba saldos, límites, líneas confirmadas, terminales y compensaciones, sin corregir historia.
 
-La transacción evita saldos y movimientos parciales. La idempotencia evita ejecutar dos veces una intención ya confirmada cuando se reintenta. Dos claves distintas representan dos intenciones, aunque sus cantidades coincidan.
+API y CLI usan el mismo lector; la aplicación ofrece resumen sin secretos y el comando falla ante diferencias. Las pruebas inducen discrepancias reversibles de saldo y evento. El rol de aplicación no puede editar libro, líneas, eventos o auditorías.
 
-La interfaz conserva la intención pendiente antes de enviar y solo la retira tras éxito confirmado o descarte explícito. Tras éxito consulta de nuevo las existencias: la respuesta guardada puede contener el saldo histórico de aquel movimiento.
+Las intenciones de inventario se conservan por actor y operación antes de enviar, sin sobrescribirse. Tras replay se consulta saldo actual porque la respuesta memorizada es histórica. El ensayo de red verificó conservación tras recarga y recuperación sin otra entrada.
 
-## Sesiones y seguridad
+## Instalación, bytes y límites
 
-Contraseñas con scrypt asíncrono: N=131072, r=8, p=1, maxmem=256 MiB; sal de 16 bytes y clave de 64 bytes. El formato guarda parámetros, sal y hash, y compara con timingSafeEqual. Las pruebas ejercitan el coste completo.
+La copia de validación incluye el candidato completo, también archivos nuevos sin publicar, sin dependencias/builds/configuración/datos previos. npm ci instala lo fijado; el build usa modo producción. La base vacía aplica las tres migraciones y seed, y un proceso propio en 3001 prueba login, inventario/reserva, conciliación y reinicio.
 
-Sesiones opacas aleatorias de 32 bytes; PostgreSQL guarda únicamente el hash del token y del CSRF. El CSRF se deriva del secreto de sesión con separación de propósito y se devuelve solo en la consulta autenticada. Cookie HttpOnly, SameSite=Strict, vencimiento y revocación en logout. Secure en HTTPS; HTTP solo en localhost de desarrollo.
+Si p12_clean contiene un ensayo, se archiva explícitamente tras comprobar identidad, propietario, ausencia de otras sesiones y respaldo. El archivo conserva OID/contenido; el dump se verifica por catálogo/hash, sin atribuir una restauración no ensayada. No se borra un ensayo anterior.
 
-Escrituras autenticadas exigen CSRF y origen permitido; login también exige origen. El login admite 10 intentos/IP/15 minutos, sin servicio auxiliar. Cada petición consulta usuario activo y rol vigente. No se registran secretos ni detalles SQL y los errores incluyen código e identificador de petición.
+La comparación de respuestas HTTP usa valores profundos: JSONB puede ordenar propiedades sin cambiar su significado. El arranque frío tiene un plazo acotado de 30 segundos y verifica la señal del proceso propio, no solo un HTTP de otro servidor.
 
-## Pruebas y límites
+.gitattributes fija LF. Normalizar únicamente CRLF→LF antes de compilar evita diferencias de bytes en el literal SQL del servicio de reservas; conserva BOM, espacios, Unicode y CR aislado. Los 24 artefactos coinciden exactamente entre build local LF y limpio. Los recibos históricos conservan su propio criterio.
 
-La integración usa solo p12_test con identidad SQL comprobada; las pruebas no truncan ni eliminan actividad. Los fixtures del límite de saldo y de fallos SQL son privados de esa base y se restauran en finally. Un trigger temporal provoca error después del UPDATE de existencias y antes del INSERT de movimiento; el reintento conserva un único efecto.
+La demostración de interfaz usa automatización nativa de Windows, con ventana/pestaña/URL/foco verificados. Selección de rol/dirección y desplazamiento se verifican antes de escribir. No se usa un puente sin vínculo probado ni se atribuye esta ejecución a Playwright o eventos DOM.
 
-p12_clean acreditó una base vacía, migración, seed, HTTP y repetición sin cambios; se conserva y el ejecutor rechaza presentarla otra vez como vacía. La conciliación usa REPEATABLE READ READ ONLY y SQL independiente.
-
-El recorrido React se ejecutó sobre p12_dev con un SKU ficticio nuevo y conservado. El puente Chromium mantiene la página en segundo plano: los formularios se activaron con Enter; la navegación utilizó clic forzado o dispatchEvent al no recibir la señal de estabilidad del clic normal. No se acredita una prueba completa del puntero en primer plano. Se observaron F/R/D e historia, sesión y datos después del reinicio real del proceso API, y los controles de Comercial.
-
-El adaptador CLI para una conexión CDP existente queda disponible y no se ejecutó. No hay despliegue público ni terminación TLS real ensayada; Secure se comprobó en integración HTTP inyectada con configuración HTTPS. La evidencia histórica de entrega 1 se conserva. Reservas y cancelación se verifican en entrega 2. La entrega 3 añade las funcionalidades descritas al final; el cierre V1 corresponde a entrega 4.
-
-## Reservas multilínea y cancelación — entrega 2
-
-La nueva migración 1796648400000_reservations.sql añade cabecera, líneas y eventos, conservando la migración inicial y los datos anteriores. La cabecera guarda creador y motivo, estado y metadatos de cancelación. Las líneas tienen unicidad reserva/producto y cantidades restringidas. Los eventos tienen creación única y un índice parcial impide dos terminales para una reserva. No hay triggers nuevos de reglas coordinadas.
-
-El rol de ejecución solo inserta/consulta estas tablas y actualiza estado, cancelled_by, cancelled_at y cancel_reason de cabecera. No puede cambiar creador, motivo original, líneas o eventos, ni borrarlos. verifyRuntimeIdentity comprueba también estos privilegios al arrancar.
-
-### Una reserva no es una salida
-
-Con físico diez, reservar tres produce 10/3/7. Los productos siguen en el almacén; solo cambia su disponibilidad. Cancelar pasa a 10/0/10 y no genera una entrada, porque no volvió ninguna unidad física. La confirmación de entrega 3 reduce F y R, como se explica más adelante.
-
-### Bloqueo y atomicidad
-
-apps/api/src/reservations/rules.ts normaliza UUID a minúsculas, rechaza duplicados por distinto caso y ordena productos. El orden de líneas del cuerpo no altera la huella de creación.
-
-En createReservation, de reservations/service.ts, se reclama la clave y lockStock ejecuta ORDER BY product_id FOR UPDATE antes de decidir disponibilidad. La actividad de productos se relee con las existencias bloqueadas. Se comprueban todas las líneas antes del primer cambio; cabecera, retenciones, líneas, evento y respuesta idempotente se confirman juntos. Un fallo posterior a retener tampoco deja una reserva parcial: transaction revierte todo.
-
-Cancelar usa una lectura inicial sin bloqueo para comprobar acceso. El orden de bloqueos se conserva: clave, existencias por UUID y después cabecera FOR UPDATE. Se revalidan usuario, rol, propiedad y estado. UUID de producto no se modifica, por lo que la columna de orden es estable. Este orden común evita que dos reservas con cuerpos inversos adquieran filas en secuencias opuestas. Las salidas y la edición de catálogo siguen bloqueando stock y usando F-R.
-
-ACTIVA libera cantidades exactas y añade un evento; CANCELADA devuelve éxito sin modificar saldos, líneas, motivo original o eventos. Cancelar CONFIRMADA devuelve 409. La acción de confirmación se añade en entrega 3. Si una retención no alcanza la cantidad histórica, se rechaza la cancelación en lugar de reparar el dato automáticamente.
-
-### Idempotencia compartida y presentación
-
-apps/api/src/operations.ts extrae la misma reclamación UNIQUE(actor_id,key) para movimientos y reservas. La huella incluye método, recurso y cuerpo canónico; cancelar usa su recurso explícito. Reutilizar la clave de un movimiento en una reserva, o de una creación en cancelación, devuelve 409. Solo se guardan éxitos en la misma transacción; los rechazos no consumen clave.
-
-La autorización se comprueba antes de responder desde la memoria persistente y de nuevo después de esperas relevantes. Un cambio de rol o activación y la propiedad siguen siendo efectivos aunque exista una respuesta guardada.
-
-Las cancelaciones con claves distintas pueden memorizar resultados de éxito distintos para la misma reserva; el estado bloqueado y la unicidad del evento aseguran una única liberación. La respuesta de una creación repetida puede seguir mostrando ACTIVE después de cancelar. React consulta el detalle y las existencias actuales tras el éxito o replay.
-
-reservation-pending.ts guarda creación y cancelación en claves de sessionStorage separadas por actor y operación. Conserva el cuerpo y UUID de intención al recargar sin tocar p12.pending.<actor> de movimientos. Un conflicto actualiza disponibilidad y conserva cantidades; el descarte de una intención requiere una acción explícita.
-
-### Conciliación de fuentes
-
-sql/reconcile.sql agrega movimientos y líneas de reservas ACTIVAS en CTE independientes antes de unirlas a stock. Así dos movimientos y tres líneas no se convierten en seis aportaciones. Compara F contra libro, R contra retenciones activas, D contra F-R e invariantes en REPEATABLE READ READ ONLY.
-
-apps/api/src/reconciliation.ts comparte el lector y assertReconciled con el ejecutor y las pruebas. Las discrepancias hacen fallar el comando y se muestran; nunca se escriben correcciones. La integración induce y restaura una diferencia para comprobar esa salida de error.
-
-La entrega 2 conserva la evidencia histórica de entrega 1. Los hashes nuevos identifican archivo y bytes exactos. El lockfile histórico se registró con CRLF y Git almacena LF normalizado; se compara su contenido con ese criterio sin atribuir una actualización de dependencias.
-
-### Verificación de entrega 2
-
-Se ejecutaron 16 unitarias y 33 de integración PostgreSQL: 14 de regresión de inventario y 19 de reservas. Incluyen 50 líneas, máximo de cantidades, veinte reservas concurrentes, carrera con salida, claves compartidas, cancelaciones solapadas, rollback, propiedad, revocación, permisos nativos y conciliación.
-
-El recorrido de React se ejecutó con Chromium Extension-Bridge en su pestaña autorizada, usando fill, selectOption y dispatchEvent. El motivo conservado del textarea recibió aria-label explícito para estabilizar su nombre accesible. El resultado funcional se corroboró con SQL independiente. La interacción íntegra de puntero/teclado nativos y el adaptador CDP opcional no se acreditan. En ese corte quedaron pendientes confirmación, compensación y administración. La entrega 3 se describe a continuación; la V1 permanece abierta.
-
-## Confirmación y compensación — entrega 3
-
-transitionReservation comparte el cliente de transaction con saldos, libro, cabecera, evento y respuesta idempotente. El orden sigue siendo clave, stock por UUID y cabecera. La autorización se relee con el usuario bloqueado después de esperar.
-
-Confirmar q resta q tanto de F como de R en el mismo UPDATE: (F-q)-(R-q)=F-R. Esto respeta el CHECK intermedio y conserva D. Cada línea crea exactamente un OUT de origen CONFIRMATION con FK compuesta a reserva, línea, producto y cantidad. Un índice único sobre reservation_line_id protege también la persistencia.
-
-Dos claves distintas no consumen dos veces: la segunda espera stock/cabecera y relee CONFIRMED, por lo que solo memoriza el éxito sin nuevas salidas ni eventos. Confirmar una cancelada o cancelar una confirmada devuelve 409. Los terminales nunca se reabren.
-
-Cancelar libera retenciones todavía activas; compensar corrige el libro físico con un movimiento opuesto completo. compensateMovement reclama clave, bloquea stock, exige producto activo y comprueba que no exista compensación. La referencia única al original coordina intentos con claves distintas; la FK compuesta conserva producto y cantidad. R permanece intacto y nextPhysical comprueba disponibilidad o máximo físico.
-
-Una salida de reserva compensada sigue siendo la salida histórica de esa línea. La reserva conserva CONFIRMED; el nuevo IN se suma al libro sin retener unidades. Por eso la conciliación exige exactamente la salida original y reconoce además su compensación, en vez de eliminar o sustituir historia.
-
-## Accesos y serialización
-
-access/service.ts usa un guard transaccional PostgreSQL pg_advisory_xact_lock(12003,1) común a las instancias. Después relee al actor y al objetivo y comprueba los administradores activos antes de degradar o desactivar. El bloqueo se libera en COMMIT/ROLLBACK y lock_timeout evita espera indefinida. No depende de memoria del proceso.
-
-Se bloquea el usuario objetivo FOR NO KEY UPDATE: conserva coordinación con autorizaciones FOR SHARE y permite que FK del actor con KEY SHARE no impida una revocación mientras una operación espera stock. Cambios, DELETE de sesiones del objetivo y nueva auditoría se confirman juntos. El nombre de acceso y los identificadores históricos no se editan.
-
-requireCurrentActor consulta la sesión en una sentencia posterior al bloqueo de usuario: su instantánea ya incluye revocaciones confirmadas durante la espera. Login vuelve a comprobar usuario activo y el hash verificado bajo FOR SHARE antes de crear sesión; una contraseña antigua no recupera acceso después de un restablecimiento concurrente.
-
-Las contraseñas nuevas mantienen scrypt N=131072, r=8, p=1, maxmem=256 MiB y sal aleatoria. Los comandos de acceso no guardan cuerpos con secretos ni huellas rápidas en operations. No hay reintento automático de esos formularios: tras respuesta incierta se consulta usuario/auditoría. El alta tiene username único, el PATCH sin cambios no añade efectos y el restablecimiento registra únicamente su acción.
-
-React vacía el campo protegido antes de esperar respuesta. No guarda credenciales en estado persistente, intenciones ni almacenamiento. sessionRevoked lleva al acceso y una respuesta 401 autenticada notifica la misma transición.
-
-## Conciliación y prueba de entrega 3
-
-sql/reconcile.sql ejecuta balance y trazas dentro de una única transacción REPEATABLE READ READ ONLY. Preagrega libro y líneas activas de forma independiente, y comprueba salidas por línea, terminales y metadatos, inversión del original, duplicados y cadenas de compensación. API y CLI usan el mismo lector; la API ofrece resumen sin secretos y el CLI falla ante discrepancias.
-
-La integración utiliza fixtures propios, observa esperas nativas y ejecuta la carrera del último administrador entre dos instancias. Los triggers de fallo y discrepancias se retiran o revierten en finally. Se conserva evidencia de resultados corregidos sin presentar los ensayos fallidos como aceptación.
-
-Los tres recorridos de React se ejecutaron con Windows UI Automation, ratón Win32 y entrada de teclado nativa en la pestaña P12 existente. El puente Playwright quedó limitado; no se atribuyen a él los resultados ni se emplean eventos DOM. SQL independiente corroboró saldos, trazas y revocación.
-
-La instalación limpia de la versión actual y aceptación global quedan para entrega 4. Los recibos de entrega 1 y 2 no se alteran. Cada huella nueva identifica ruta y bytes; las huellas normalizadas de texto sustituyen únicamente CRLF por LF para poder compararlas con Git.
+Los resultados concretos están en [ACCEPTANCE](ACCEPTANCE.md) y [STATUS](STATUS.md). TLS público y adaptador CDP opcional no son requisitos de esta V1 local y no se ejecutaron. La preparación técnica no equivale a commit, publicación o despliegue.

@@ -2,11 +2,11 @@
 
 Inventario P12 para un único equipo, con datos ficticios. React permite mantener catálogo, registrar entradas/salidas, reservar varias líneas, confirmar o cancelar reservas, compensar movimientos y administrar accesos. PostgreSQL conserva el libro y las auditorías.
 
-**Estado:** entrega 3 comprobada localmente; V1 abierta. La entrega 4 cubre aceptación final, instalación limpia, demostración y correcciones sin ampliar funciones. Consulta [estado y evidencias](docs/STATUS.md).
+**Estado:** V1 técnicamente completa en el entorno local validado y preparada para revisión final de cierre. La [matriz A1–A9](docs/ACCEPTANCE.md) está comprobada. No se ejecuta publicación ni cierre automático. Consulta [estado y evidencias](docs/STATUS.md).
 
 ## Entorno
 
-Windows x64, Node 24.13.0 LTS, npm 11.6.2 y PostgreSQL 18.7 portable oficial. Fastify 5.12.8, pg 8.23.1, node-pg-migrate 9.0.1, React 19.3.1, Vite 8.4.1 y TypeScript 6.0.3. Versiones exactas y un único package-lock.json; entrega 3 no cambia dependencias.
+Windows x64, Node 24.13.0 LTS, npm 11.6.2 y PostgreSQL 18.7 portable oficial. Fastify 5.12.8, pg 8.23.1, node-pg-migrate 9.0.1, React 19.3.1, Vite 8.4.1 y TypeScript 6.0.3. Versiones exactas y un único package-lock.json; entrega 4 no cambia dependencias.
 
 PostgreSQL es un proceso exclusivo de P12 en 127.0.0.1:55432. Binarios, datos, secretos y registros permanecen en .local y .env, ignorados por Git. No exige un servicio de Windows ni modificar WSL.
 
@@ -110,12 +110,40 @@ verify ejecuta tipos, lint, 16 unitarias, builds y revisión automatizada. Integ
 
 La conciliación de la aplicación y del comando compara libro, reservas activas, saldos y trazas en una instantánea REPEATABLE READ READ ONLY. No corrige datos; el comando falla ante diferencias.
 
-Los tres recorridos React de entrega 3 se ejecutaron con Windows UI Automation y entrada nativa Win32 en la pestaña P12 existente. SQL independiente corroboró confirmación, compensación y revocación. El puente Playwright quedó limitado; no se atribuyen estos recorridos a Playwright ni a eventos DOM. [Evidencia de entrega 3](docs/evidencias/ENTREGA_3.md).
+La demostración completa de V1 se ejecutó desde React con automatización nativa de Windows en la pestaña P12 existente, con SQL independiente. Incluye creación A/B, entradas, reserva, confirmación, cancelación, compensación y revocación; también carga, vacío, error y recuperación tras fallo de red. [Demostración y aceptación](docs/ACCEPTANCE.md), [evidencia de entrega 4](docs/evidencias/ENTREGA_4.md). No se atribuye esta ejecución a Playwright ni a eventos DOM.
 
-npm run test:install usa p12_clean y rechaza borrarla si ya está preparada. La instalación vacía ejecutada en entrega 1 se conserva como evidencia histórica; la aceptación de instalación actual corresponde a entrega 4. Los adaptadores CDP opcionales test:web y test:web:reservations requieren un endpoint local ya existente y no se ejecutaron en esta entrega; nunca lanzan navegador.
+npm run test:install verifica la versión actual mediante copia completa del candidato, npm ci, build, base vacía y proceso API/React real. Consulta el procedimiento siguiente. Los adaptadores CDP opcionales test:web y test:web:reservations requieren un endpoint local ya existente y no se ejecutaron; nunca lanzan navegador.
 
 ## Estructura y documentación
 
 apps/api contiene servicios transaccionales y migraciones; apps/web, pantallas y recuperación de intenciones; sql/reconcile.sql, conciliación; tests, reglas y pruebas HTTP/PostgreSQL; scripts, herramientas locales.
 
 Consulta [reglas V1](docs/PROJECT_BRIEF.md), [decisiones y explicación práctica](docs/DECISIONS.md) y [estado](docs/STATUS.md). Las evidencias de entregas [1](docs/evidencias/ENTREGA_1.md) y [2](docs/evidencias/ENTREGA_2.md) se conservan sin reescribir.
+
+## Repetir la instalación limpia
+
+El clúster propio debe estar activo y las variables CLEAN_DATABASE_URL y CLEAN_MIGRATION_DATABASE_URL configuradas localmente. El ensayo usa p12_clean y el puerto HTTP 3001, con origen explícito http://127.0.0.1:3001, sin sustituir desarrollo en 3000.
+
+Si p12_clean está vacía, ejecuta npm run test:install. Si contiene un ensayo propio anterior, consérvalo primero con un nombre de archivo único:
+
+~~~powershell
+$p12ArchiveName = 'p12_clean_archive_' + (Get-Date -Format yyyyMMddHHmmss)
+npm run db:clean:archive -- "--archive=$p12ArchiveName"
+npm run test:install
+~~~
+
+El archivador exige identidad P12, servidor y propietario esperados, ausencia de otras conexiones y nombre explícito. Genera un dump privado con hash y catálogo legible, conserva la base anterior con su OID y contenido y crea p12_clean nueva. Rechaza archivos existentes; no termina sesiones ajenas ni borra bases.
+
+La copia limpia está en .local/validation; incluye archivos propios actuales y nuevos sin publicar, sin node_modules, builds o configuración privada. Normaliza únicamente CRLF→LF y conserva BOM. Genera nuevas contraseñas ficticias en memoria. Tras npm ci y build de producción, ensaya login, inventario, reserva confirmada, conciliación, repetición íntegra del seed y persistencia tras reinicio. El proceso de validación termina al finalizar; base y copia se conservan.
+
+Esto acredita instalación de aplicación y base sobre el PostgreSQL existente, no reinstalación del servidor. El dump se verificó por catálogo/hash, sin restauración ensayada. No se acredita un despliegue TLS público y no se requiere el adaptador CDP opcional para esta V1 local.
+
+## Demostración y materiales
+
+[ACCEPTANCE.md](docs/ACCEPTANCE.md) describe el recorrido de tres roles y sus fases SQL. scripts/demo-proof.ts prepare --run=un-identificador-nuevo crea un manifest separado sin escribir inventario. Usa el mismo --run en todas sus fases; la creación exclusiva evita sobrescribir demostraciones.
+
+scripts/browser-native.ps1 -Action List identifica la ventana candidata; las acciones exigen -WindowHandle explícito y verifican pestaña, URL y primer plano. La selección de rol/dirección se comprueba antes de enviar. Solo se cierran pestañas auxiliares propias cuya función terminó; se conservan las del proyecto necesarias y las del usuario.
+
+La [ficha técnica](docs/TECHNICAL_PROFILE.md) contiene descripción para portfolio, límites y preguntas para defender el proyecto. No se publican materiales ni perfiles.
+
+node scripts/record-acceptance.mjs comprueba las evidencias existentes y genera el recibo sanitizado; no ejecuta commit, publicación ni nuevas pruebas.

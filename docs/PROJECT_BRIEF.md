@@ -39,4 +39,4 @@ Comprobadas creación/cancelación React–PostgreSQL, reserva multilínea atóm
 
 Comprobadas confirmación multilínea, una salida por línea, repetición sin efectos, compensación completa de entrada, salida manual y salida confirmada, accesos revocables y conciliación de saldos/trazas. Se ejecutaron 56 pruebas PostgreSQL y tres recorridos React mediante entrada nativa de Windows en la pestaña P12 existente, con SQL independiente. La garantía del último administrador se verificó entre dos instancias y con orden de llegada invertido. El puente Playwright sigue limitado; el método real queda documentado en STATUS y evidencias.
 
-La aceptación final de instalación y demostración de conjunto corresponde a entrega 4. La V1 sigue abierta.
+La entrega 4 acredita instalación limpia actual y demostración de conjunto. La [matriz final A1–A9](ACCEPTANCE.md) está comprobada: V1 técnicamente completa localmente y preparada para revisión final de cierre, sin publicación ni cierre automático.

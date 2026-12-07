@@ -32,12 +32,13 @@
                     "db:reconcile":  "node --env-file=.env --import tsx scripts/reconcile.ts",
                     "db:test:prepare":  "node --env-file=.env --import tsx scripts/prepare-test.ts",
                     "db:status":  "node --env-file=.env scripts/postgres.mjs status",
-                    "test:install":  "node --env-file=.env --import tsx scripts/clean-install.ts",
+                    "test:install":  "node --env-file=.env scripts/clean-validation.mjs",
                     "app:start":  "node scripts/server-control.mjs start",
                     "app:restart":  "node scripts/server-control.mjs restart",
                     "app:stop":  "node scripts/server-control.mjs stop",
                     "demo:reservations":  "node --env-file=.env --import tsx scripts/prepare-reservation-web.ts",
-                    "test:web:reservations":  "node --env-file=.env scripts/web-test.mjs --reservations"
+                    "test:web:reservations":  "node --env-file=.env scripts/web-test.mjs --reservations",
+                    "db:clean:archive":  "node --env-file=.env --import tsx scripts/archive-clean.ts"
                 },
     "devDependencies":  {
                             "@eslint/js":  "10.0.1",

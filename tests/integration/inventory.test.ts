@@ -56,7 +56,7 @@ afterAll(async()=>{
   if(app)await app.close();
   await pool.end();await owner.end();
   await mkdir('.local/evidence',{recursive:true});
-  await writeFile('.local/evidence/delivery-3/inventory-regression.json',JSON.stringify(observations,null,2));
+  await writeFile('.local/evidence/delivery-4/inventory-regression.json',JSON.stringify(observations,null,2));
 });
 describe('HTTP y PostgreSQL real',()=>{
   it('rechaza base de desarrollo antes de cualquier preparación',async()=>{

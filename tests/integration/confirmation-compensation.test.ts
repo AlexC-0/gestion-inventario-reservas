@@ -7,7 +7,7 @@ describe('Entrega 3: confirmación y compensación en PostgreSQL',()=>{
  let h:Delivery3Harness;
  const evidence:Record<string,unknown>={};
  beforeAll(async()=>{h=await makeDelivery3Harness('inventory');});
- afterAll(async()=>{await mkdir('.local/evidence/delivery-3',{recursive:true});await writeFile('.local/evidence/delivery-3/inventory-new.json',JSON.stringify(evidence,null,2));await h.close();});
+ afterAll(async()=>{await mkdir('.local/evidence/delivery-4',{recursive:true});await writeFile('.local/evidence/delivery-4/inventory-new.json',JSON.stringify(evidence,null,2));await h.close();});
  const reason={reason:'Transición ficticia entrega 3'};
  const confirm=(id:string,key=randomUUID(),actor=h.sales)=>h.request('POST','/api/reservations/'+id+'/confirm',reason,actor,key);
  const cancel=(id:string)=>h.request('POST','/api/reservations/'+id+'/cancel',reason);

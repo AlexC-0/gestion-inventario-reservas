@@ -9,7 +9,7 @@ import { required } from '../../apps/api/src/config.js';
 describe('Entrega 3: accesos revocables y último administrador',()=>{
  let h:Delivery3Harness;const evidence:Record<string,unknown>={};
  beforeAll(async()=>{h=await makeDelivery3Harness('access');});
- afterAll(async()=>{await mkdir('.local/evidence/delivery-3',{recursive:true});await writeFile('.local/evidence/delivery-3/access.json',JSON.stringify(evidence,null,2));await h.close();});
+ afterAll(async()=>{await mkdir('.local/evidence/delivery-4',{recursive:true});await writeFile('.local/evidence/delivery-4/access.json',JSON.stringify(evidence,null,2));await h.close();});
  const profile=(role='SALES',active=true)=>({displayName:'Cuenta de acceso ficticia',role,active});
  const patch=(id:string,role='SALES',active=true,actor=h.admin)=>h.request('PATCH','/api/users/'+id,profile(role,active),actor);
  async function created(role='SALES'){
