@@ -1,0 +1,53 @@
+{
+    "name":  "gestion-inventario-reservas",
+    "version":  "0.1.0",
+    "private":  true,
+    "type":  "module",
+    "description":  "P12: inventario operativo con movimientos trazables y reservas de existencias.",
+    "engines":  {
+                    "node":  "\u003e=24.13.0 \u003c25",
+                    "npm":  "\u003e=11 \u003c12"
+                },
+    "workspaces":  [
+                       "apps/api",
+                       "apps/web"
+                   ],
+    "scripts":  {
+                    "dev":  "node scripts/dev.mjs",
+                    "start":  "node --env-file=.env apps/api/dist/server.js",
+                    "typecheck":  "npm run typecheck --workspaces \u0026\u0026 tsc -p tsconfig.tools.json",
+                    "lint":  "eslint .",
+                    "build":  "npm run build --workspaces",
+                    "test":  "vitest run",
+                    "test:integration":  "vitest run --config vitest.integration.config.ts",
+                    "test:web":  "node --env-file=.env scripts/web-test.mjs",
+                    "verify":  "npm run typecheck \u0026\u0026 npm run lint \u0026\u0026 npm test \u0026\u0026 npm run build \u0026\u0026 npm run review",
+                    "review":  "node scripts/review.mjs",
+                    "local:configure":  "node scripts/configure-local.mjs",
+                    "db:up":  "node --env-file=.env scripts/postgres.mjs up",
+                    "db:stop":  "node --env-file=.env scripts/postgres.mjs stop",
+                    "db:bootstrap":  "node --env-file=.env --import tsx scripts/bootstrap.ts",
+                    "db:migrate":  "node --env-file=.env --import tsx scripts/migrate.ts",
+                    "db:seed":  "node --env-file=.env --import tsx scripts/seed.ts",
+                    "db:reconcile":  "node --env-file=.env --import tsx scripts/reconcile.ts",
+                    "db:test:prepare":  "node --env-file=.env --import tsx scripts/prepare-test.ts",
+                    "db:status":  "node --env-file=.env scripts/postgres.mjs status",
+                    "test:install":  "node --env-file=.env --import tsx scripts/clean-install.ts",
+                    "app:start":  "node scripts/server-control.mjs start",
+                    "app:restart":  "node scripts/server-control.mjs restart",
+                    "app:stop":  "node scripts/server-control.mjs stop"
+                },
+    "devDependencies":  {
+                            "@eslint/js":  "10.0.1",
+                            "@playwright/test":  "1.65.2",
+                            "@types/node":  "24.10.1",
+                            "@types/pg":  "8.15.6",
+                            "@types/react":  "19.2.7",
+                            "@types/react-dom":  "19.2.3",
+                            "eslint":  "10.16.0",
+                            "tsx":  "4.23.15",
+                            "typescript":  "6.0.3",
+                            "typescript-eslint":  "8.74.0",
+                            "vitest":  "5.1.2"
+                        }
+}

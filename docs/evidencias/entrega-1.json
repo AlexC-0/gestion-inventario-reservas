@@ -1,0 +1,203 @@
+{
+  "project": "P12",
+  "delivery": 1,
+  "status": "comprobado",
+  "v1Closed": false,
+  "recordedAtUtc": "2026-12-07T11:43:20.720Z",
+  "timezone": "Europe/Madrid",
+  "environment": {
+    "platform": "win32",
+    "node": "v24.13.0",
+    "npm": "11.6.2",
+    "postgres": "18.7",
+    "fastify": "5.12.8",
+    "pg": "8.23.1",
+    "nodePgMigrate": "9.0.1",
+    "react": "19.3.1",
+    "vite": "8.4.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "playwrightPackage": "1.65.2",
+    "browserTransport": "Extension-Bridge"
+  },
+  "databases": {
+    "development": "p12_dev",
+    "integration": "p12_test",
+    "cleanInstallation": "p12_clean",
+    "host": "127.0.0.1",
+    "port": 55432
+  },
+  "verification": {
+    "commands": [
+      "npm ci",
+      "npm run verify",
+      "npm run db:test:prepare",
+      "npm run test:integration",
+      "npm run test:install",
+      "npm run db:migrate",
+      "npm run db:seed",
+      "npm run db:reconcile",
+      "npm audit",
+      "npm run app:restart"
+    ],
+    "unit": {
+      "passed": 12,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 14,
+      "failed": 0
+    },
+    "dependencyAudit": {
+      "vulnerabilities": 0
+    }
+  },
+  "checks": {
+    "persistence": {
+      "expected": "7/0/7 y dos movimientos tras reinicio",
+      "observed": "7/0/7, dos movimientos, sesión persistida"
+    },
+    "permissions": {
+      "expected": "401,403 y ningún efecto",
+      "observed": "401,403; saldo y libro conservados"
+    },
+    "idempotency": {
+      "expected": "un efecto por actor/clave; reinicio conserva; conflictos no consumen",
+      "observed": "cumplido; 8 solicitudes nuevas concurrentes, 1 movimiento"
+    },
+    "concurrency": {
+      "expected": "3 éxitos,7 conflictos; F=1; entrada+3 salidas",
+      "observed": {
+        "statuses": [
+          201,
+          409,
+          201,
+          409,
+          409,
+          201,
+          409,
+          409,
+          409,
+          409
+        ],
+        "state": {
+          "physical": 1,
+          "reserved": 0,
+          "count": 4,
+          "total": 1
+        }
+      },
+      "waitingConnections": 7,
+      "method": "SELECT FOR UPDATE en conexión de control; pg_stat_activity observa varias sesiones bloqueadas antes de COMMIT"
+    },
+    "sameKeyOverlap": {
+      "waitingConnections": 2,
+      "keyClaimWaitObserved": true,
+      "state": {
+        "physical": 5,
+        "reserved": 0,
+        "count": 1,
+        "total": 5
+      }
+    },
+    "atomicity": {
+      "expected": "rollback total entre UPDATE saldo e INSERT movimiento; retry único",
+      "observed": "cumplido con trigger de prueba exclusivo p12_test y retirado en finally"
+    },
+    "lockTimeout": {
+      "expected": "503 transitorio y reintento único",
+      "observed": "cumplido; lock_timeout=3s"
+    },
+    "databasePermissions": {
+      "expected": "rol no propietario/no superusuario; 42501 en libro/auditoría; 23514 en saldos",
+      "observed": "cumplido"
+    },
+    "sessions": {
+      "expected": "cookie HttpOnly/SameSite; CSRF/origen 403; revocación, expiración y logout 401",
+      "observed": "cumplido; Secure HTTPS cubierto además por configuración unitaria"
+    },
+    "loginProtection": {
+      "expected": "máximo 10 accesos/IP/15 minutos, 11→429; Secure bajo HTTPS",
+      "observed": "cumplido en integración HTTP inyectada, sin despliegue TLS"
+    },
+    "pagination": {
+      "expected": "20+1 movimientos distintos; auditoría de alta y edición; saldo conservado",
+      "observed": "cumplido"
+    },
+    "reconciliation": {
+      "expected": "físico=SUM(delta),R=0,D=F en todos los fixtures",
+      "observed": "cumplido",
+      "products": 56
+    },
+    "cleanInstallation": {
+      "command": "npm run test:install",
+      "node": "v24.13.0",
+      "database": "p12_clean",
+      "initialSchemaCount": 0,
+      "expected": "migración vacía,seed,arranque HTTP y repetición sin cambios",
+      "observed": {
+        "before": [
+          {
+            "movements": 2,
+            "physical": 30
+          }
+        ],
+        "after": [
+          {
+            "movements": 2,
+            "physical": 30
+          }
+        ],
+        "http": 200,
+        "web": 200
+      },
+      "conclusion": "comprobado"
+    },
+    "browser": {
+      "command": "Playwright conectado: recorrido de formulario y navegación; npm run app:restart",
+      "database": "p12_dev",
+      "scenario": "Operaciones: login, SKU nuevo, entrada 10, salida 3, historial, reinicio de proceso y nueva consulta",
+      "sku": "WEB-1796642512114",
+      "expected": {
+        "physical": 7,
+        "reserved": 0,
+        "available": 7,
+        "historyEntries": 2
+      },
+      "observed": {
+        "physical": 7,
+        "reserved": 0,
+        "available": 7,
+        "historyEntries": 2,
+        "afterFinalBuildRestart": true,
+        "build": "/assets/index-DyhhDggH.js",
+        "browser": "Extension-Bridge"
+      },
+      "commercialReadOnly": true,
+      "conclusion": "comprobado",
+      "interactionLimit": "Puente de extensión en segundo plano: formularios con Enter; navegación con clic forzado o dispatchEvent. Puntero en primer plano no acreditado."
+    }
+  },
+  "distribution": {
+    "version": "18.7",
+    "sha256": "ead0bbc27fb678fa24dcf86b738981323042abd073c744103bf7f3aed23f9a33",
+    "url": "https://get.enterprisedb.com/postgresql/postgresql-18.7-1-windows-x64-binaries.zip",
+    "authenticode": "Valid; EnterpriseDB Corporation"
+  },
+  "artifactHashes": {
+    "lockfile": "fcdd7c7ff67bf5a0cab5e6243d3f3221bf6be5540ac6fdb1e4f2f7448758812b",
+    "migration": "c3ab448c1bf81b6873fc324b54be62427eeaad9d0296c6302d1f519386799f5f",
+    "apiBuild": "72ae41189e27f0119a238607fcd56610adb454bfdf99aa005297ff6fe666e797",
+    "webBuild": "20174b9b9552a03749afcf0e07656cd14775ab7c633ebf72da0311ddd99d329a",
+    "screenshot": {
+      "sha256": "076225b349e42386adb29492571045b5871fdb6d13f3fe6d36a52297a0404e2c",
+      "bytes": 115582
+    }
+  },
+  "limitations": [
+    "Puntero en primer plano no acreditado; recorrido funcional por puente existente.",
+    "Adaptador CDP no ejecutado; no se abrieron conexiones o ventanas de navegador adicionales.",
+    "Sin despliegue TLS real; cabecera Secure ejercitada en configuración HTTPS de integración.",
+    "Reservas, compensaciones y administración pendientes de entregas posteriores."
+  ]
+}

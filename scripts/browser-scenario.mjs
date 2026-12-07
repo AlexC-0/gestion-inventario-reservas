@@ -1,0 +1,47 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+export default async function run(page,expect){
+  const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  const env=Object.fromEntries(readFileSync(resolve(root,'.env'),'utf8').split(/\r?\n/).filter(line=>line&&!line.startsWith('#')).map(line=>{const at=line.indexOf('=');return [line.slice(0,at),line.slice(at+1)];}));
+  const sku='WEB-'+Date.now();
+  await page.goto('http://localhost:3000/');
+  await page.getByLabel('Usuario',{exact:true}).fill('operaciones');
+  await page.getByLabel('Contraseña',{exact:true}).fill(env.DEMO_OPERATIONS_PASSWORD);
+  await page.getByRole('button',{name:'Entrar al inventario'}).press('Enter');
+  await expect(page.getByRole('heading',{name:'Catálogo de productos'})).toBeVisible();
+  await page.getByRole('button',{name:'+ Nuevo producto',exact:true}).press('Enter');
+  await page.getByLabel('SKU',{exact:true}).fill(sku);
+  await page.getByLabel('Nombre del producto',{exact:true}).fill('Producto de recorrido web '+sku);
+  await page.getByLabel('Motivo del alta',{exact:true}).fill('Demostración ficticia con navegador');
+  await page.getByRole('button',{name:'Crear producto',exact:true}).press('Enter');
+  await expect(page.getByRole('heading',{name:'Registrar movimiento'})).toBeVisible();
+  await page.getByLabel('Cantidad',{exact:true}).fill('10');
+  await page.getByLabel('Motivo',{exact:true}).fill('Entrada de demostración');
+  await page.getByRole('button',{name:'Registrar movimiento',exact:true}).press('Enter');
+  await expect(page.getByLabel('Físicas',{exact:true})).toHaveText('10');
+  await page.getByLabel('Tipo de movimiento',{exact:true}).selectOption('OUT');
+  await page.getByLabel('Cantidad',{exact:true}).fill('3');
+  await page.getByLabel('Motivo',{exact:true}).fill('Salida de demostración');
+  await page.getByRole('button',{name:'Registrar movimiento',exact:true}).press('Enter');
+  await expect(page.getByLabel('Físicas',{exact:true})).toHaveText('7');
+  await expect(page.getByLabel('Reservadas',{exact:true})).toHaveText('0');
+  await expect(page.getByLabel('Disponibles',{exact:true})).toHaveText('7');
+  await expect(page.getByRole('cell',{name:'Entrada Entrada de demostración'})).toBeVisible();
+  await expect(page.getByRole('cell',{name:'Salida Salida de demostración'})).toBeVisible();
+  // El navegador conserva sesión; solo se reinicia el proceso API P12 registrado.
+  execFileSync(process.execPath,[resolve(root,'scripts/server-control.mjs'),'restart'],{cwd:root,windowsHide:true,stdio:'pipe'});
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Catálogo de productos'})).toBeVisible();
+  await page.getByRole('button',{name:'Ver Producto de recorrido web '+sku,exact:true}).dispatchEvent('click');
+  await expect(page.getByLabel('Físicas',{exact:true})).toHaveText('7');
+  await expect(page.getByLabel('Reservadas',{exact:true})).toHaveText('0');
+  await expect(page.getByLabel('Disponibles',{exact:true})).toHaveText('7');
+  const evidence={command:'npm run test:web',database:'p12_dev',scenario:'React: login,alta,entrada10,salida3,historia y reinicio del proceso API',
+    expected:'7/0/7 y dos movimientos persistidos',observed:'7/0/7 e historia tras reinicio',sku,url:page.url(),conclusion:'comprobado'};
+  mkdirSync(resolve(root,'.local/evidence'),{recursive:true});
+  await page.screenshot({path:resolve(root,'.local/evidence/browser.png'),fullPage:true});
+  writeFileSync(resolve(root,'.local/evidence/browser.json'),JSON.stringify(evidence,null,2));
+  return evidence;
+};
