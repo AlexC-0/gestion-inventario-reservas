@@ -11,13 +11,13 @@
 - Transacciones con un único cliente: clave idempotente, productos por UUID ascendente y después reserva.
 - Bloquear existencias antes de decidir cambios; libro y auditoría sin UPDATE/DELETE para ejecución.
 - No editar saldos directamente ni reescribir movimientos o estados terminales.
-- Reservas, confirmación multilínea, cancelación, compensación completa y administración de accesos implementadas. V1 técnicamente completa localmente y preparada para revisión final de cierre. No publicar ni ejecutar cierre automático.
+- Reservas, confirmación multilínea, cancelación, compensación completa y administración de accesos implementadas. V1 cerrada técnicamente el 2026-12-07 sobre a0d3002e8008fcff9db438e333f463586e932b3d. Las ampliaciones requieren una decisión independiente.
 - Normalizar UUID antes de detectar duplicados, ordenar bloqueos y calcular huellas; el orden del cuerpo no cambia una creación equivalente.
 - Cancelar exige permiso y propiedad vigentes antes de replay, existencias ordenadas y después cabecera bloqueada. Los terminales no se reabren.
 - Mantener claves compartidas por actor entre movimientos y reservas; intenciones de presentación separadas por actor y operación sin sobrescribir movimientos pendientes.
 - Líneas y eventos son inmutables. La cabecera solo permite campos de transición; sin PATCH genérico ni borrado.
 - Conciliar F/libro y R/líneas ACTIVAS preagregadas por separado, más trazas de terminales, salidas y compensaciones, en una misma instantánea de solo lectura. El comando falla ante discrepancias.
-- Conservar evidencias históricas de entregas 1, 2 y 3. Identificar archivo y criterio de bytes de cada hash nuevo; distinguir CRLF local y LF de Git.
+- Conservar evidencias históricas de entregas 1, 2, 3 y 4 y el acta de cierre. Identificar archivo y criterio de bytes de cada hash nuevo; distinguir CRLF local y LF de Git.
 - Mantener claves y cuerpos de intenciones pendientes ante errores de red.
 - Playwright se limita a la ventana de Chrome identificada por Definición P12 Inventario, Your Repositories y P12 · Inventario. Las pestañas y conexiones nuevas solo pertenecen a esa ventana.
 - Antes de cualquier llamada Playwright, incluida la lista de pestañas, verificar el vínculo del puente con esa ventana. Cambiar el foco de Chrome no verifica ni cambia ese vínculo.
@@ -33,7 +33,7 @@
 - Las pruebas de acceso usan cuentas ficticias aisladas y restauran estados anteriores; retirar fallos controlados en finally y conservar historia.
 - La automatización nativa de interfaz exige verificar ventana de proyectos, pestaña P12 existente, URL local y primer plano. Documentar el método real y distinguirlo de Playwright o eventos DOM.
 
-- Conservar la matriz A1–A9 y el recibo de entrega 4; distinguir validación local, referencia Git, cambios locales y publicación.
+- Conservar la matriz A1–A9 y el recibo de entrega 4 sin regenerarlo para cambios documentales posteriores. El acta de cierre vincula la aceptación al commit validado; distinguirlo de nuevas modificaciones y publicación.
 - No presentar p12_clean como vacía si tiene objetos. El archivo exige nombre explícito, respaldo, identidad/propiedad, ausencia de otras sesiones y conservación de contenido/OID; no repetir archivos existentes.
 - La instalación copia todo el candidato actual sin node_modules, dist, .env, .local ni datos de desarrollo. npm ci y build de producción; proceso propio en 3001 con origen alineado.
 - Compilar con LF de .gitattributes y registrar bytes exactos. El SQL multilínea conserva saltos: no reutilizar hashes históricos ni confundir CRLF con cambios funcionales.

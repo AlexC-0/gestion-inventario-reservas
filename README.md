@@ -2,7 +2,7 @@
 
 Inventario P12 para un único equipo, con datos ficticios. React permite mantener catálogo, registrar entradas/salidas, reservar varias líneas, confirmar o cancelar reservas, compensar movimientos y administrar accesos. PostgreSQL conserva el libro y las auditorías.
 
-**Estado:** V1 técnicamente completa en el entorno local validado y preparada para revisión final de cierre. La [matriz A1–A9](docs/ACCEPTANCE.md) está comprobada. No se ejecuta publicación ni cierre automático. Consulta [estado y evidencias](docs/STATUS.md).
+**Estado:** V1 cerrada técnicamente el 7 de diciembre de 2026 sobre el commit a0d3002e8008fcff9db438e333f463586e932b3d. La [matriz A1–A9](docs/ACCEPTANCE.md) está satisfecha en el entorno local documentado, sin pendientes bloqueantes. [Acta de cierre](docs/CLOSURE.md). Las ampliaciones requieren una decisión independiente.
 
 ## Entorno
 
@@ -146,4 +146,4 @@ scripts/browser-native.ps1 -Action List identifica la ventana candidata; las acc
 
 La [ficha técnica](docs/TECHNICAL_PROFILE.md) contiene descripción para portfolio, límites y preguntas para defender el proyecto. No se publican materiales ni perfiles.
 
-node scripts/record-acceptance.mjs comprueba las evidencias existentes y genera el recibo sanitizado; no ejecuta commit, publicación ni nuevas pruebas.
+El recibo de entrega 4 vinculado al cierre se conserva como evidencia histórica. scripts/record-acceptance.mjs es su generador; no se vuelve a ejecutar para registrar actualizaciones documentales del cierre.

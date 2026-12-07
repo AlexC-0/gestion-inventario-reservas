@@ -1,6 +1,6 @@
 # Aceptación final de la V1
 
-Candidato local de entrega 4, referencia histórica de partida f6aeffe1bca503ac47a545eea0ff1bd7019111f1. La V1 está técnicamente completa en el entorno validado y preparada para revisión final de cierre. Esta conclusión no ejecuta commit, publicación, despliegue ni cierre automático.
+V1 cerrada técnicamente el 7 de diciembre de 2026 sobre a0d3002e8008fcff9db438e333f463586e932b3d. Todos los criterios A1–A9 están satisfechos en el entorno local documentado. La referencia f6aeffe1bca503ac47a545eea0ff1bd7019111f1 corresponde a la partida histórica de entrega 4. El [acta de cierre](CLOSURE.md) distingue verificaciones reproducidas y contrastadas; el recibo histórico de entrega 4 se conserva sin reescribir.
 
 ## Matriz
 

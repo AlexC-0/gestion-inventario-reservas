@@ -2,9 +2,15 @@
 
 Fecha: 2026-12-07, Europe/Madrid.
 
-**V1 técnicamente completa en el entorno local validado y preparada para revisión final de cierre.** Todos los criterios A1–A9 están comprobados. No se ha ejecutado cierre automático, commit, publicación ni despliegue.
+**V1 cerrada técnicamente el 7 de diciembre de 2026.** Commit validado: a0d3002e8008fcff9db438e333f463586e932b3d. Criterios A1–A9 satisfechos en el entorno local documentado, sin pendientes bloqueantes del alcance.
 
-Raíz: C:/Users/kaosk/source/repos/gestion-inventario-reservas. Rama main. Referencia histórica de partida de entrega 4: f6aeffe1bca503ac47a545eea0ff1bd7019111f1. HEAD observado al redactar: esa misma referencia; los cambios posteriores permanecen locales, sin staging. origin: https://github.com/AlexC-0/gestion-inventario-reservas.git. Git debe consultarse de nuevo tras una publicación posterior.
+Raíz: C:/Users/kaosk/source/repos/gestion-inventario-reservas. Rama main. HEAD observado al registrar el cierre: a0d3002e8008fcff9db438e333f463586e932b3d. origin: https://github.com/AlexC-0/gestion-inventario-reservas.git. La referencia f6aeffe1bca503ac47a545eea0ff1bd7019111f1 permanece como partida histórica de entrega 4. La actualización documental de cierre es posterior al commit validado y permanece local, sin staging.
+
+## Revisión de cierre
+
+Se registran como reproducidos en la revisión typecheck, lint, 16 unitarias y builds de API/React, y como comprobada la correspondencia de 99 fuentes y 24 artefactos. Instalación limpia, 56 pruebas PostgreSQL y demostración se contrastaron mediante código y evidencias publicadas, sin nueva ejecución de esas tres verificaciones en la revisión de cierre.
+
+El registro documental añadió un cotejo de las 99 huellas del commit y los 24 artefactos locales contra el recibo, sin repetir pruebas. [Acta y alcance del cierre](CLOSURE.md).
 
 ## Resultado
 
@@ -35,4 +41,4 @@ Validación local Windows con PostgreSQL 18.7 portable propio en 127.0.0.1:55432
 
 Evidencias históricas de entregas [1](evidencias/ENTREGA_1.md), [2](evidencias/ENTREGA_2.md) y [3](evidencias/ENTREGA_3.md), sin reescritura. Detalle privado actual en .local/evidence/delivery-4.
 
-Siguiente acción externa al ensayo: revisión final de cierre sobre este candidato. No se inicia otra versión ni otro proyecto.
+La revisión final de cierre está completada. No quedan pendientes bloqueantes de V1. Las ampliaciones requieren una decisión independiente.
