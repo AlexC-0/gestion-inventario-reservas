@@ -15,7 +15,7 @@ const generatorHash='9fd36969c2e9b503f9cbbb1d8bb0db9e0e7592d19c4b6adf95b4662b5a7
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const coordination=/generado\s+por|elaborado\s+por|autor[ií]a\s+autom[aá]tica|coautor[ií]a|\b(?:as\u0069stente|co\u0064ex|chat\u0067pt|cla\u0075de)\b|(?:realiza(?:rá)?|hará)\s+(?:personalmente\s+)?(?:(?:el|los)\s+)?(?:staging|commit|push)|se\s+encarga\s+del\s+push|coordinaci[oó]n\s+privada/i;
 const delivery=/\b(?:entregas?|delivery)[ _-]*\d+\b/i;
-const planning=/\bitinerari[o]s?\b|\bencarg[o]s?[ _:#-]*\d+|\bfas[e][ _:#-]*\d+[a-z]?\b/i;
+const planning=/\bchamb[a][\s_-]+diari[a]\b|\bencarg[o]s?[ _:#-]*\d+|\bfas[e][ _:#-]*\d+[a-z]?\b/i;
 const brand=/\bp[1]2\b/i;
 const persistedPaths=new Set([
  'apps/api/migrations/1796634000000_inventory.sql','apps/api/src/runtime-identity.ts',
@@ -24,6 +24,10 @@ const persistedPaths=new Set([
 ]);
 const aliasPaths=new Set(['scripts/seed-data.ts','tests/integration/seed.test.ts','tests/integration/seed-fixtures.ts','README.md']);
 const windowPaths=new Set(['scripts/browser-native.ps1','README.md','AGENTS.md']);
+const schemaPaths=new Set([
+ 'apps/api/migrations/1796634000000_inventory.sql','apps/api/src/runtime-identity.ts',
+ 'scripts/archive-clean.ts','scripts/clean-install.ts','tests/integration/seed.test.ts','tests/integration/inventory.test.ts',
+]);
 const technicalNames=new Map([
  ['apps/api/src/db.ts',/p[1]2-api/g],
  ['tests/integration/inventory.test.ts',/p[1]2-(?:api-test|test-owner)/g],
@@ -41,7 +45,7 @@ function editorialText(path,content){
  if(aliasPaths.has(path))text=text.replace(/\x5012-DEMO-00[12]/g,'');
  if(windowPaths.has(path))text=text.replace(/Definición \x5012 Inventario|\x5012 · Inventario/g,'');
  if(['README.md','AGENTS.md'].includes(path))text=text.replace(/resource_identity\.project='\x5012'/g,'');
- if(/^(?:apps\/api\/|scripts\/|tests\/integration\/|sql\/)/.test(path))text=text.replace(/'p[1]2'|\bSCHEMA p[1]2\b|search_path=pg_catalog,p[1]2/g,'');
+ if(schemaPaths.has(path))text=text.replace(/'p[1]2'|\bSCHEMA p[1]2\b|search_path=pg_catalog,p[1]2/g,'');
  if(technicalNames.has(path))text=text.replace(technicalNames.get(path),'');
  text=text.replace(/postgres-p[1]2\.json/g,'');
  if(path==='tests/unit/review.test.mjs')text=text.replace(/docs\/evidencias\/entrega-[1-4]\.json/g,'');

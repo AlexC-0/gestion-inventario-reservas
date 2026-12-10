@@ -6,13 +6,45 @@ La V1 conserva el cierre técnico del **7 de diciembre de 2026** vinculado a **a
 
 ## Repositorio y revisión anterior
 
-La revisión editorial anterior partió de 4ea7cc6953ce0cf7b756f0492376a329f1150a7a, con el árbol limpio, y preparó cambios locales sin operaciones de publicación. Esa preparación quedó incorporada a la base publicada indicada para esta corrección: 045cef5501e3cd680e0371ea77a6295dc678c0e3.
+La revisión editorial anterior partió de 4ea7cc6953ce0cf7b756f0492376a329f1150a7a, con el árbol limpio, y preparó cambios locales sin operaciones de publicación. Esa preparación quedó incorporada a 045cef5501e3cd680e0371ea77a6295dc678c0e3, que fue la base de la corrección de identidad posterior.
 
-Al iniciar esta corrección se comprobaron la carpeta gestion-inventario-reservas, rama main, origin https://github.com/AlexC-0/gestion-inventario-reservas.git y HEAD 045cef5501e3cd680e0371ea77a6295dc678c0e3, sin cambios pendientes. La corrección actual permanece local, sin staging, commit ni push. La comprobación de referencias locales no acredita cambios posteriores del remoto.
+La corrección de identidad anterior partió de 045cef5501e3cd680e0371ea77a6295dc678c0e3 y preparó cambios locales que quedaron incorporados a b5ae07efd6d0acfdf781e240f9ae56ed790fa554. La nota de preparación local de aquel registro describe ese momento pasado.
+
+Al iniciar la corrección actual se comprobaron la carpeta gestion-inventario-reservas, rama main, origin https://github.com/AlexC-0/gestion-inventario-reservas.git y HEAD b5ae07efd6d0acfdf781e240f9ae56ed790fa554, sin cambios pendientes. Los cambios actuales permanecen locales, sin staging, commit ni push. La comprobación de referencias locales no acredita cambios posteriores del remoto.
 
 Los textos públicos usan Inventario y reservas en acceso, marca, barra lateral, pie, pestaña, sonda y arranque. El catálogo nuevo usa SKU de almacén; el seed reconoce los SKU antiguos y conserva sus claves iniciales, productos y actividad. Se mantienen esquema, roles, marcador persistido, cookie y espacios de intenciones. Las guías narrativas tienen nombres funcionales y los recibos originales conservan sus bytes.
 
-## Corrección de la identidad del catálogo
+## Atomicidad del alta inicial y correspondencia del recibo
+
+Cada producto nuevo de demostración se crea junto con su stock, auditoría, primera entrada y respuesta idempotente en una sola transacción y con un único cliente. La creación ordinaria y la carga inicial comparten la inserción del producto; los movimientos ordinarios y la entrada inicial comparten autorización, clave, bloqueo de existencias, validación, libro y recibo. Se conservan las firmas y respuestas de la API. La atomicidad es por producto: un producto anterior completado no se revierte si falla el siguiente.
+
+Antes de escribir en el catálogo, la carga comprueba también que la clave inicial coincide con el SKU del producto identificado por el movimiento y el recibo. Una clave del alias histórico vinculada al ID del producto funcional se rechaza, aunque el movimiento, la huella y la respuesta sean coherentes con ese ID. Se mantiene el rechazo de productos manuales sin recibo y la compatibilidad con las dos coexistencias legítimas.
+
+| Escenario actual | Cuadernos | Cajas | Productos / stock / auditorías | Movimientos / operaciones |
+| --- | --- | --- | --- | --- |
+| Fallo controlado al insertar la primera entrada de caja | 20 | Alta de caja revertida | 1 / 1 / 1 | 1 / 1 |
+| Siguiente intento | 20 | 10 | 2 / 2 / 2 | 2 / 2 |
+| Repetición posterior | 20 | 10 | 2 / 2 / 2 | 2 / 2, sin cambios |
+| Clave inicial incompatible con el SKU, con ambas cajas presentes | No se crea el cuaderno pendiente | Caja funcional 10 y manual histórica 0, sin cambios | 2 / 2 / 2, sin cambios | 1 / 1, sin cambios |
+
+La regresión de atomicidad usa PostgreSQL real y un trigger exclusivo del esquema de pruebas. Antes de provocar el fallo, comprueba que ya existen producto, stock, auditoría y operación todavía sin respuesta. El fallo ocurre antes de insertar el movimiento. El trigger y su función se retiran en finally. Se cotejan todas las tablas tras el reintento y la repetición. El caso de clave incompatible compara hashes de todas las tablas antes/después; las dos coexistencias legítimas conservan sus IDs, nombres, activación, saldos 10/0 y dos movimientos y operaciones.
+
+El detector editorial reconoce la marca privada específica, sus variantes de mayúsculas y separadores en contenido y nombres, y conserva las referencias numeradas de coordinación ya cubiertas. Permite «Itinerario de reparto del almacén». Las pruebas crean archivos sin seguimiento en la raíz, scripts, pruebas y evidencias y ejecutan el comando real npm run review. Los nombres de las pruebas y las salidas normales usan términos funcionales. Las excepciones de esquema se limitan ahora a archivos concretos, sin reglas generales por carpeta.
+
+| Verificación actual | Comando o método | Resultado |
+| --- | --- | --- |
+| Dependencias | npm ci | 248 paquetes instalados; auditoría de 251, cero vulnerabilidades |
+| Identidad previa | node --env-file=.env --import tsx .local/seed-atomic/inspect.ts | p12_test, finalidad test y rol mínimo; OID 16391 distinto de desarrollo e instalación; cero sesiones ajenas |
+| Tipos, lint, unitarias y builds | npm run verify | Correcto: 36 unitarias, incluidas 20 del detector; tipos, lint, builds API/React y revisión correctos |
+| Integración PostgreSQL | npm run test:integration | 67 pruebas correctas: las 65 anteriores y dos regresiones nuevas; diez escenarios del seed en total |
+| Recibos históricos y A1–A9 | node .local/seed-atomic/check-evidence.mjs | Cuatro SHA-256 y bytes idénticos a HEAD; archivo de aceptación intacto, incluidas sus nueve filas |
+| Conservación de instalaciones | node --env-file=.env --import tsx .local/seed-atomic/inspect.ts --after | Desarrollo e instalación previa con mismos OID y hashes de todas sus tablas |
+| Formato | git diff --check | Correcto |
+| Interfaz | scripts/browser-native.ps1 -Action List | Sin ventana con los anclajes autorizados; acceso y vista con sesión pendientes; sin llamadas Playwright |
+
+Los ensayos iniciales reprodujeron dos fallos del seed y once fallos de los nuevos controles editoriales. Permanecen separados en .local/seed-atomic, junto con el estado de la caja huérfana anterior a la corrección. Los fixtures fallidos se conservaron; no se modificó su libro para obtener el resultado correcto. Las pruebas finales usan esquemas nuevos aislados dentro de p12_test y los roles y restricciones reales. No se repiten la instalación HTTP ni la demostración general por estos cambios.
+
+## Corrección de identidad registrada en la base anterior
 
 El seed ya no elige un producto por prioridad de SKU ni por su nombre editable. Busca las claves iniciales de ambos alias para el actor vigente y comprueba la operación persistida, su huella, respuesta y movimiento original: producto, actor, dirección, cantidad, motivo y origen. Reutiliza el ID y la clave acreditados. Si faltan pruebas con productos existentes, hay varias entradas candidatas o la clave pertenece a otro producto, rechaza la carga antes de registrar movimientos. Primero resuelve todo el catálogo. Las bases nuevas conservan la inicialización con SKU funcionales.
 
@@ -25,7 +57,7 @@ Las regresiones usan esquemas nuevos independientes dentro de p12_test. Aplican 
 
 Los recuentos incluyen también la entrada del cuaderno: una sola entrada pertenece a cada caja sembrada y ninguna al producto manual. Se conservan ambos IDs, nombres, activación y hashes de todas las tablas antes/después de repetir. Los hashes de tabla usan SHA-256 del JSON de filas ordenadas por su representación JSONB; no sustituyen huellas de archivos. La primera regresión reprodujo el defecto anterior: el producto manual pasó de cero a diez y los movimientos y operaciones de dos a tres. El resultado fallido se guardó separado; no se corrigieron esos datos para obtener el ensayo final.
 
-| Verificación actual | Comando o método | Resultado |
+| Verificación anterior | Comando o método | Resultado registrado en b5ae07e |
 | --- | --- | --- |
 | Dependencias | npm ci | 248 paquetes instalados; auditoría de 251, cero vulnerabilidades |
 | Identidad previa | node --env-file=.env --import tsx .local/seed-validation/inspect.ts | p12_test, finalidad test, rol mínimo; OID 16391 distinto de desarrollo e instalación y cero sesiones ajenas |
@@ -38,7 +70,7 @@ Los recuentos incluyen también la entrada del cuaderno: una sola entrada perten
 
 Las pruebas editoriales versionadas crean archivos nuevos y cubren referencias numeradas de planificación, marcas en minúsculas, nombres de archivo y evidencias nuevas. Los controles positivos comprueban nombres funcionales, créditos, referencias técnicas, identificadores persistidos y anclajes en sus consumidores concretos. Los cuatro recibos solo se exceptúan si coinciden sus bytes exactos. No hay exclusiones por carpeta.
 
-Los resultados actuales están separados en .local/seed-validation y .local/evidence/seed. La instalación nueva y la repetición histórica se vuelven a ejercitar en los esquemas aislados; no se repite la instalación HTTP ni la demostración completa, ya acreditadas, por esta corrección del seed y del detector. El esquema, los roles, las sesiones, las intenciones, la autorización, CSRF, la idempotencia y las reglas de inventario se conservan.
+Los resultados de esa corrección se guardaron en .local/seed-validation y .local/evidence/seed. La instalación nueva y la repetición histórica se ejercitaron en los esquemas aislados; no se repitieron la instalación HTTP ni la demostración completa. El esquema, los roles, las sesiones, las intenciones, la autorización, CSRF, la idempotencia y las reglas de inventario se conservaron.
 
 ## Verificaciones de la revisión anterior
 

@@ -102,4 +102,59 @@ describe('Compatibilidad del catálogo de demostración',()=>{
    expect(await snapshot(f.owner,f.schema)).toEqual(before);
   }finally{await f.close();}
  });
+ it('revierte toda el alta si falla la primera entrada y permite completar el catálogo al reintentar',async()=>{
+  const f=await makeSeedFixture();
+  try{
+   await seedAccounts(f);
+   const state=async()=>({
+    products:(await f.runtime.query('SELECT p.id,p.sku,s.physical::int FROM p12.products p JOIN p12.stock s ON s.product_id=p.id ORDER BY p.sku')).rows,
+    tables:await snapshot(f.owner,f.schema),
+   });
+   await f.owner.query(`CREATE FUNCTION p12.seed_initial_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+     IF EXISTS(SELECT 1 FROM p12.products WHERE id=NEW.product_id AND sku='ALM-CAJA-001') THEN
+      IF NOT EXISTS(SELECT 1 FROM p12.stock WHERE product_id=NEW.product_id)
+       OR NOT EXISTS(SELECT 1 FROM p12.catalog_audit WHERE product_id=NEW.product_id)
+       OR NOT EXISTS(SELECT 1 FROM p12.operations WHERE id=NEW.operation_id AND response IS NULL)
+       THEN RAISE EXCEPTION 'fixture preparation incorrect'; END IF;
+      RAISE EXCEPTION 'controlled initial movement failure';
+     END IF;
+     RETURN NEW;
+    END; $$`);
+   let failed;
+   try{
+    await f.owner.query('CREATE TRIGGER seed_initial_failure BEFORE INSERT ON p12.movements FOR EACH ROW EXECUTE FUNCTION p12.seed_initial_failure()');
+    await expect(seed(f.owner,f.runtime)).rejects.toThrow('controlled initial movement failure');
+    failed=await state();
+   }finally{
+    await f.owner.query('DROP TRIGGER IF EXISTS seed_initial_failure ON p12.movements');
+    await f.owner.query('DROP FUNCTION p12.seed_initial_failure()');
+   }
+   await mkdir('.local/evidence/seed',{recursive:true});
+   await writeFile('.local/evidence/seed/atomic-initialization.json',JSON.stringify({schema:f.schema,failed},null,2)+'\n');
+   expect(failed.products.map(p=>({sku:p.sku,physical:p.physical}))).toEqual([{sku:'ALM-CUADERNO-001',physical:20}]);
+   for(const table of ['products','stock','catalog_audit','movements','operations'])expect(failed.tables[table]?.count).toBe(1);
+   await seed(f.owner,f.runtime);
+   const completed=await state();
+   expect(completed.products.map(p=>({sku:p.sku,physical:p.physical}))).toEqual([{sku:'ALM-CAJA-001',physical:10},{sku:'ALM-CUADERNO-001',physical:20}]);
+   for(const table of ['products','stock','catalog_audit','movements','operations'])expect(completed.tables[table]?.count).toBe(2);
+   await seed(f.owner,f.runtime);
+   const repeated=await state();expect(repeated).toEqual(completed);
+   await writeFile('.local/evidence/seed/atomic-initialization.json',JSON.stringify({schema:f.schema,failed,completed,repeated},null,2)+'\n');
+  }finally{await f.close();}
+ });
+ it('rechaza una clave histórica vinculada al ID de la caja funcional',async()=>{
+  const f=await makeSeedFixture();
+  try{
+   const actor=await seedAccounts(f);
+   const box=await createProduct(f.runtime,actor,{sku:'ALM-CAJA-001',name:'Caja funcional',reason:'Alta manual'});
+   await createProduct(f.runtime,actor,{sku:'P12-DEMO-002',name:'Caja histórica manual',reason:'Alta manual'});
+   await recordMovement(f.runtime,actor,box.id,'seed:v1:P12-DEMO-002',{type:'IN',quantity:10,reason:'Entrada inicial ficticia de demostración'});
+   const before=await snapshot(f.owner,f.schema);
+   await expect(seed(f.owner,f.runtime)).rejects.toThrow('Identidad de demostración no resoluble');
+   const after=await snapshot(f.owner,f.schema);expect(after).toEqual(before);
+   await mkdir('.local/evidence/seed',{recursive:true});
+   await writeFile('.local/evidence/seed/key-sku-mismatch.json',JSON.stringify({schema:f.schema,before,after,allTablesUnchanged:true},null,2)+'\n');
+  }finally{await f.close();}
+ });
 });

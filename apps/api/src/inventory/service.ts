@@ -1,7 +1,7 @@
 import { requireCurrentActor } from '../auth/current-actor.js';
 import { claimOperation,completeOperation } from '../operations.js';
 import { randomUUID } from 'node:crypto';
-import type { Pool } from 'pg';
+import type { Pool,PoolClient } from 'pg';
 import { transaction } from '../db.js';
 import { AppError } from '../errors.js';
 import { movementFingerprint, nextPhysical, normalizeSku, type MovementInput } from './rules.js';
@@ -18,12 +18,22 @@ export async function createProduct(pool:Pool,actorId:string,input:{sku:string;n
   const sku=normalizeSku(input.sku),id=randomUUID();
   await transaction(pool,async client=>{
     await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);
-    await client.query('INSERT INTO p12.products(id,sku,name) VALUES($1,$2,$3)',[id,sku,input.name]);
-    await client.query('INSERT INTO p12.stock(product_id) VALUES($1)',[id]);
-    await client.query('INSERT INTO p12.catalog_audit(id,product_id,actor_id,after_data,reason) VALUES($1,$2,$3,$4,$5)',
-      [randomUUID(),id,actorId,JSON.stringify({sku,name:input.name,active:true}),input.reason]);
+    await insertProduct(client,actorId,id,sku,input);
   });
   return getProduct(pool,id);
+}
+async function insertProduct(client:PoolClient,actorId:string,id:string,sku:string,input:{name:string;reason:string}) {
+  await client.query('INSERT INTO p12.products(id,sku,name) VALUES($1,$2,$3)',[id,sku,input.name]);
+  await client.query('INSERT INTO p12.stock(product_id) VALUES($1)',[id]);
+  await client.query('INSERT INTO p12.catalog_audit(id,product_id,actor_id,after_data,reason) VALUES($1,$2,$3,$4,$5)',
+    [randomUUID(),id,actorId,JSON.stringify({sku,name:input.name,active:true}),input.reason]);
+}
+export async function createProductWithInitialMovement(pool:Pool,actorId:string,input:{sku:string;name:string;reason:string},key:string,movement:MovementInput) {
+  const sku=normalizeSku(input.sku),id=randomUUID();
+  return transaction(pool,client=>recordMovementOnClient(client,actorId,id,key,movement,undefined,async()=>{
+    await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],undefined,true);
+    await insertProduct(client,actorId,id,sku,input);
+  }));
 }
 export async function editProduct(pool:Pool,actorId:string,id:string,input:{name:string;active:boolean;reason:string},sessionHash?:string):Promise<Product> {
   await transaction(pool,async client=>{
@@ -41,29 +51,31 @@ export async function editProduct(pool:Pool,actorId:string,id:string,input:{name
   return getProduct(pool,id);
 }
 export async function recordMovement(pool:Pool,actorId:string,productId:string,key:string,input:MovementInput,sessionHash?:string) {
+  return transaction(pool,client=>recordMovementOnClient(client,actorId,productId,key,input,sessionHash));
+}
+async function recordMovementOnClient(client:PoolClient,actorId:string,productId:string,key:string,input:MovementInput,sessionHash?:string,initializeProduct?:()=>Promise<void>) {
   const fingerprint=movementFingerprint(productId,input);
-  return transaction(pool,async client=>{
-    await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash);
-    const claim=await claimOperation<MovementResult>(client,actorId,key,fingerprint);
-    if(claim.replayed){await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);return {body:claim.body,replayed:true};}
-    const operationId=claim.operationId;
-    // El bloqueo precede a la lectura de estado y a la decisión de disponibilidad.
-    const locked=await client.query('SELECT physical::int,reserved::int FROM p12.stock WHERE product_id=$1 FOR UPDATE',[productId]);
-    if(!locked.rows[0]) throw new AppError(404,'PRODUCT_NOT_FOUND','El producto no existe.');
-    await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);
-    const product=(await client.query('SELECT active FROM p12.products WHERE id=$1',[productId])).rows[0];
-    if(!product.active) throw new AppError(409,'PRODUCT_INACTIVE','El producto está inactivo.');
-    const {physical,reserved}=locked.rows[0] as {physical:number;reserved:number};
-    const next=nextPhysical(physical,reserved,input.type,input.quantity);
-    await client.query('UPDATE p12.stock SET physical=$2 WHERE product_id=$1',[productId,next]);
-    const movementId=randomUUID();
-    const inserted=await client.query('INSERT INTO p12.movements(id,product_id,actor_id,operation_id,type,quantity,delta,reason) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at',
-      [movementId,productId,actorId,operationId,input.type,input.quantity,input.type==='IN'?input.quantity:-input.quantity,input.reason]);
-    const body:MovementResult={id:movementId,operationId,productId,type:input.type,quantity:input.quantity,
-      reason:input.reason,physical:next,reserved,available:next-reserved,createdAt:inserted.rows[0].created_at.toISOString()};
-    await completeOperation(client,operationId,body);
-    return {body,replayed:false};
-  });
+  await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash);
+  const claim=await claimOperation<MovementResult>(client,actorId,key,fingerprint);
+  if(claim.replayed){await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);return {body:claim.body,replayed:true};}
+  const operationId=claim.operationId;
+  if(initializeProduct)await initializeProduct();
+  // El bloqueo precede a la lectura de estado y a la decisión de disponibilidad.
+  const locked=await client.query('SELECT physical::int,reserved::int FROM p12.stock WHERE product_id=$1 FOR UPDATE',[productId]);
+  if(!locked.rows[0]) throw new AppError(404,'PRODUCT_NOT_FOUND','El producto no existe.');
+  await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],sessionHash,true);
+  const product=(await client.query('SELECT active FROM p12.products WHERE id=$1',[productId])).rows[0];
+  if(!product.active) throw new AppError(409,'PRODUCT_INACTIVE','El producto está inactivo.');
+  const {physical,reserved}=locked.rows[0] as {physical:number;reserved:number};
+  const next=nextPhysical(physical,reserved,input.type,input.quantity);
+  await client.query('UPDATE p12.stock SET physical=$2 WHERE product_id=$1',[productId,next]);
+  const movementId=randomUUID();
+  const inserted=await client.query('INSERT INTO p12.movements(id,product_id,actor_id,operation_id,type,quantity,delta,reason) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at',
+    [movementId,productId,actorId,operationId,input.type,input.quantity,input.type==='IN'?input.quantity:-input.quantity,input.reason]);
+  const body:MovementResult={id:movementId,operationId,productId,type:input.type,quantity:input.quantity,
+    reason:input.reason,physical:next,reserved,available:next-reserved,createdAt:inserted.rows[0].created_at.toISOString()};
+  await completeOperation(client,operationId,body);
+  return {body,replayed:false};
 }
 export interface MovementResult {
   id:string; operationId:string; productId:string; type:'IN'|'OUT'; quantity:number; reason:string;

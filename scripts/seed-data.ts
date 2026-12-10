@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { hashPassword } from '../apps/api/src/auth/password.js';
-import { createProduct, recordMovement } from '../apps/api/src/inventory/service.js';
+import { createProductWithInitialMovement, recordMovement } from '../apps/api/src/inventory/service.js';
 import { transaction } from '../apps/api/src/db.js';
 import { required } from '../apps/api/src/config.js';
 import { movementFingerprint,type MovementInput } from '../apps/api/src/inventory/rules.js';
@@ -44,7 +44,7 @@ export async function seed(migrationPool:Pool,runtimePool:Pool) {
     if(operations.length!==1)throw fail();
     const operation=operations[0],product=products.find(product=>product.id===operation.product_id);
     const response=operation.response;
-    if(!product||operation.actor_id!==actor.id||operation.origin!=='MANUAL'
+    if(!product||operation.key!=='seed:v1:'+product.sku||operation.actor_id!==actor.id||operation.origin!=='MANUAL'
       ||operation.type!==input.type||operation.quantity!==input.quantity||operation.delta!==input.quantity||operation.reason!==input.reason
       ||operation.fingerprint!==movementFingerprint(product.id,input)
       ||!response||response.id!==operation.movement_id||response.operationId!==operation.id||response.productId!==product.id
@@ -52,8 +52,8 @@ export async function seed(migrationPool:Pool,runtimePool:Pool) {
     plans.push({item,input,product,key:operation.key as string});
   }
   for(const plan of plans){
-    const product=plan.product??await createProduct(runtimePool,actor.id,{sku:plan.item.sku,name:plan.item.name,reason:'Alta ficticia de demostración'});
-    await recordMovement(runtimePool,actor.id,product.id,plan.key,plan.input);
+    if(plan.product)await recordMovement(runtimePool,actor.id,plan.product.id,plan.key,plan.input);
+    else await createProductWithInitialMovement(runtimePool,actor.id,{sku:plan.item.sku,name:plan.item.name,reason:'Alta ficticia de demostración'},plan.key,plan.input);
   }
   console.log('Seed repetible completado; actividad y contraseñas existentes conservadas.');
 }

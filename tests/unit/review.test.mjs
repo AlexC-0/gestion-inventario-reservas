@@ -1,12 +1,15 @@
 import { afterAll,describe,expect,it } from 'vitest';
 import { mkdirSync,mkdtempSync,readFileSync,writeFileSync,unlinkSync } from 'node:fs';
-import { dirname,join } from 'node:path';
+import { dirname,join,resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { reviewFile } from '../../scripts/review.mjs';
 mkdirSync('.local/review-tests',{recursive:true});
 const root=mkdtempSync('.local/review-tests/run-');
 const probe='review-probe-'+randomUUID()+'.txt';
+const npmCli=resolve(process.execPath,'../node_modules/npm/bin/npm-cli.js');
+const privateName=['Cham'+'ba','Dia'+'ria'].join(' ');
+function runReview(){return spawnSync(process.execPath,[npmCli,'run','review'],{encoding:'utf8',windowsHide:true,timeout:10000});}
 afterAll(()=>{try{unlinkSync(probe);}catch(error){if(error.code!=='ENOENT')throw error;}});
 function inspect(path,content){
  const file=join(root,randomUUID(),path);mkdirSync(dirname(file),{recursive:true});
@@ -16,21 +19,47 @@ describe('Revisión de archivos propios nuevos',()=>{
  const labels=[
   ['referencia de tarea','Encar'+'go 06'],['etapa alfanumérica','Fa'+'se 3B'],
   ['marca en minúsculas','p'+'12 / control'],['lista de publicaciones','entre'+'gas 1, 2, 3 y 4'],
-  ['ruta de aprendizaje','itine'+'rario de formación'],
+  ['marca privada',privateName.toUpperCase()],
  ];
  it.each(labels)('detecta $0 mediante el listado real de archivos nuevos',(_label,content)=>{
   writeFileSync(probe,content,{flag:'wx'});
   try{
-   const result=spawnSync(process.execPath,['scripts/review.mjs'],{encoding:'utf8'});
+   const result=runReview();
    expect(result.status).toBe(1);expect(result.stderr).toContain(probe+': marca editorial');
   }finally{unlinkSync(probe);}
  });
  it('acepta un archivo funcional nuevo mediante el listado real',()=>{
   writeFileSync(probe,'Inventario y reservas. Catálogo de almacén.',{flag:'wx'});
   try{
-   const result=spawnSync(process.execPath,['scripts/review.mjs'],{encoding:'utf8'});
+   const result=runReview();
    expect(result.status,result.stderr).toBe(0);
   }finally{unlinkSync(probe);}
+ });
+ it.each([['minúsculas',privateName.toLowerCase()],['mayúsculas mezcladas',privateName]])('detecta contenido con $0 mediante npm run review',(_label,content)=>{
+  writeFileSync(probe,content,{flag:'wx'});
+  try{const result=runReview();expect(result.status).toBe(1);expect(result.stderr).toContain(probe+': marca editorial');}
+  finally{unlinkSync(probe);}
+ });
+ it.each(['scripts','tests','docs/evidencias'])('revisa el contenido de un archivo nuevo en %s',folder=>{
+  const path=join(folder,probe);writeFileSync(path,privateName,{flag:'wx'});
+  try{const result=runReview();expect(result.status).toBe(1);expect(result.stderr).toContain(path.replaceAll('\\','/')+': marca editorial');}
+  finally{unlinkSync(path);}
+ });
+ it.each([
+  ['scripts',privateName.toUpperCase()],
+  ['tests',privateName.toLowerCase().replaceAll(' ','-')],
+  ['docs/evidencias',privateName.replaceAll(' ','-')],
+ ])('revisa nombres nuevos en %s mediante npm run review',(folder,name)=>{
+  const path=join(folder,name+'-'+randomUUID()+'.txt');writeFileSync(path,'Inventario y reservas',{flag:'wx'});
+  try{const result=runReview();expect(result.status).toBe(1);expect(result.stderr).toContain(path.replaceAll('\\','/')+': nombre fuera del dominio');}
+  finally{unlinkSync(path);}
+ });
+ it.each(['contenido','nombre'])('acepta una ruta de reparto en el %s mediante npm run review',place=>{
+  const route='Itine'+'rario de reparto del almacén';
+  const path=place==='nombre'?route+'-'+randomUUID()+'.txt':probe;
+  writeFileSync(path,place==='contenido'?route:'Inventario y reservas',{flag:'wx'});
+  try{const result=runReview();expect(result.status,result.stderr).toBe(0);}
+  finally{unlinkSync(path);}
  });
  it('revisa también nombres de archivo y evidencias nuevas',()=>{
   expect(inspect('docs/evidencias/nota.md',labels[0][1])).not.toEqual([]);
