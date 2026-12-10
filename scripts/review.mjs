@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync,readFileSync } from 'node:fs';
-
-const files=[...new Set(execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'],{encoding:'utf8'}).split('\0').filter(path=>path&&existsSync(path)))];
-const own=files.filter(path=>path!=='package-lock.json');
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 // Recibos originales: excepción por archivo y bytes exactos, nunca por carpeta.
 const receipts={
  'docs/evidencias/entrega-1.json':'f120e8282bfc01165043331dca5dd358bde272e49532a05fa26c6d8f2dc6f054',
@@ -15,15 +14,24 @@ const generator='scripts/record-acceptance.mjs';
 const generatorHash='9fd36969c2e9b503f9cbbb1d8bb0db9e0e7592d19c4b6adf95b4662b5a7530c4';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const coordination=/generado\s+por|elaborado\s+por|autor[ií]a\s+autom[aá]tica|coautor[ií]a|\b(?:as\u0069stente|co\u0064ex|chat\u0067pt|cla\u0075de)\b|(?:realiza(?:rá)?|hará)\s+(?:personalmente\s+)?(?:(?:el|los)\s+)?(?:staging|commit|push)|se\s+encarga\s+del\s+push|coordinaci[oó]n\s+privada/i;
-const delivery=/\b(?:entrega|delivery)[ _-]*\d+\b/i;
-const brand=/\bP[1]2\b/;
+const delivery=/\b(?:entregas?|delivery)[ _-]*\d+\b/i;
+const planning=/\bitinerari[o]s?\b|\bencarg[o]s?[ _:#-]*\d+|\bfas[e][ _:#-]*\d+[a-z]?\b/i;
+const brand=/\bp[1]2\b/i;
 const persistedPaths=new Set([
  'apps/api/migrations/1796634000000_inventory.sql','apps/api/src/runtime-identity.ts',
  'scripts/archive-clean.ts','scripts/server-control.mjs','scripts/demo-loading.ts',
  'scripts/postgres.mjs','scripts/test-database.ts','tests/integration/inventory.test.ts',
 ]);
-const aliasPaths=new Set(['scripts/seed-data.ts','tests/integration/seed.test.ts','README.md']);
+const aliasPaths=new Set(['scripts/seed-data.ts','tests/integration/seed.test.ts','tests/integration/seed-fixtures.ts','README.md']);
 const windowPaths=new Set(['scripts/browser-native.ps1','README.md','AGENTS.md']);
+const technicalNames=new Map([
+ ['apps/api/src/db.ts',/p[1]2-api/g],
+ ['tests/integration/inventory.test.ts',/p[1]2-(?:api-test|test-owner)/g],
+ ['tests/integration/reservations.test.ts',/p[1]2-reservation-(?:test|owner|observer)/g],
+ ['scripts/demo-loading.ts',/p[1]2-demo-loading/g],['scripts/demo-proof.ts',/p[1]2-demo-final/g],
+ ['scripts/archive-clean.ts',/TABLE p[1]2/g],
+ ['tests/unit/security.test.ts',/postgresql:\/\/example\.invalid\/p[1]2/g],
+]);
 function editorialText(path,content){
  let text=content;
  // Solo referencias históricas concretas; las guías y archivos nuevos se revisan.
@@ -33,26 +41,34 @@ function editorialText(path,content){
  if(aliasPaths.has(path))text=text.replace(/\x5012-DEMO-00[12]/g,'');
  if(windowPaths.has(path))text=text.replace(/Definición \x5012 Inventario|\x5012 · Inventario/g,'');
  if(['README.md','AGENTS.md'].includes(path))text=text.replace(/resource_identity\.project='\x5012'/g,'');
+ if(/^(?:apps\/api\/|scripts\/|tests\/integration\/|sql\/)/.test(path))text=text.replace(/'p[1]2'|\bSCHEMA p[1]2\b|search_path=pg_catalog,p[1]2/g,'');
+ if(technicalNames.has(path))text=text.replace(technicalNames.get(path),'');
+ text=text.replace(/postgres-p[1]2\.json/g,'');
+ if(path==='tests/unit/review.test.mjs')text=text.replace(/docs\/evidencias\/entrega-[1-4]\.json/g,'');
  // Workspaces y nombres de configuración siguen siendo contratos técnicos.
- text=text.replace(/@p12\/(?:api|web)|\bp12\.[a-z_][a-z_.]*|\bp12_(?:dev|test|clean|migrator|runtime|bootstrap)(?:_archive_\d{14})?|\bP12_(?:BOOTSTRAP_PASSWORD|MIGRATOR_PASSWORD|RUNTIME_PASSWORD|EXISTING_CDP_URL)\b/g,'');
+ text=text.replace(/@p[1]2\/(?:api|web)|\bp[1]2\.[a-z_.]*|\bp[1]2_(?:dev|test|clean|migrator|runtime|bootstrap)(?:_archive_\d{14})?|\bP12_(?:BOOTSTRAP_PASSWORD|MIGRATOR_PASSWORD|RUNTIME_PASSWORD|EXISTING_CDP_URL)\b/g,'');
  return text;
 }
-const suspicious=[];
-for(const path of Object.keys(receipts)){
- if(!existsSync(path)||sha(readFileSync(path))!==receipts[path])suspicious.push(path+': recibo original ausente o bytes modificados');
-}
-for(const path of own){
- const bytes=readFileSync(path),content=bytes.toString('utf8');
+export function reviewFile(path,bytes){
+ const suspicious=[],content=bytes.toString('utf8');
  const original=Object.hasOwn(receipts,path);
+ if(original&&sha(bytes)!==receipts[path])suspicious.push(path+': bytes del recibo original modificados');
  const historicalGenerator=path===generator&&sha(Buffer.from(content.replace(/\r\n/g,'\n')))===generatorHash;
  if(!original&&!historicalGenerator){
-  if(delivery.test(path)||brand.test(path))suspicious.push(path+': nombre fuera del dominio');
+  if(delivery.test(path)||brand.test(path)||planning.test(path))suspicious.push(path+': nombre fuera del dominio');
   const text=editorialText(path,content);
-  if(coordination.test(text)||delivery.test(text)||brand.test(text))suspicious.push(path+': marca editorial fuera de una excepción concreta');
+  if(coordination.test(text)||delivery.test(text)||brand.test(text)||planning.test(text))suspicious.push(path+': marca editorial fuera de una excepción concreta');
  }
  if(/postgres(?:ql)?:\/\/[^\s:]+:(?!replace_local)[^\s@]+@/i.test(content))suspicious.push(path+': posible cadena privada');
  if(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(content))suspicious.push(path+': posible clave privada');
  if(/\u00c3[\u00a1\u00a9\u00b3\u00b1\u00ba]|\u00e2\u20ac|\ufffd/.test(content))suspicious.push(path+': revisar codificación');
+ return suspicious;
 }
-if(suspicious.length){console.error(suspicious.join('\n'));process.exitCode=1;}
-else console.log('Revisión automatizada: '+own.length+' archivos propios, incluidos nuevos; recibos originales intactos. Sin marcas editoriales o secretos reconocibles. Requiere revisión contextual.');
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const files=[...new Set(execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'],{encoding:'utf8'}).split('\0').filter(path=>path&&existsSync(path)))];
+ const own=files.filter(path=>path!=='package-lock.json');
+ const suspicious=Object.keys(receipts).filter(path=>!existsSync(path)).map(path=>path+': recibo original ausente');
+ for(const path of own)suspicious.push(...reviewFile(path,readFileSync(path)));
+ if(suspicious.length){console.error(suspicious.join('\n'));process.exitCode=1;}
+ else console.log('Revisión automatizada: '+own.length+' archivos propios, incluidos nuevos; recibos originales intactos. Sin marcas editoriales o secretos reconocibles. Requiere revisión contextual.');
+}

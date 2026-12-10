@@ -17,7 +17,7 @@
 - Mantener claves compartidas por actor entre movimientos y reservas; intenciones de presentación separadas por actor y operación sin sobrescribir movimientos pendientes.
 - Líneas y eventos son inmutables. La cabecera solo permite campos de transición; sin PATCH genérico ni borrado.
 - Conciliar F/libro y R/líneas ACTIVAS preagregadas por separado, más trazas de terminales, salidas y compensaciones, en una misma instantánea de solo lectura. El comando falla ante discrepancias.
-- Conservar evidencias históricas de entregas 1, 2, 3 y 4 y el acta de cierre. Identificar archivo y criterio de bytes de cada hash nuevo; distinguir CRLF local y LF de Git.
+- Conservar evidencias históricas de inventario, reservas, confirmación y accesos, instalación y aceptación, y el acta de cierre. Identificar archivo y criterio de bytes de cada hash nuevo; distinguir CRLF local y LF de Git.
 - Mantener claves y cuerpos de intenciones pendientes ante errores de red.
 - Playwright se limita a la ventana de Chrome identificada por Definición P12 Inventario, Your Repositories y Inventario y reservas; el título anterior P12 · Inventario solo se admite para recargar la pestaña existente. Las pestañas y conexiones nuevas solo pertenecen a esa ventana.
 - Antes de cualquier llamada Playwright, incluida la lista de pestañas, verificar el vínculo del puente con esa ventana. Cambiar el foco de Chrome no verifica ni cambia ese vínculo.
@@ -43,5 +43,8 @@
 
 - Textos públicos: Inventario y reservas. Conservar el marcador técnico solo en identificadores técnicos compatibles, anclajes de la ventana autorizada y referencias históricas concretas. No cambiar resource_identity.project, el esquema/roles, p12_session ni p12.pending.* por motivos editoriales.
 - Las nuevas altas de demostración usan SKU de almacén; reconocer los alias históricos y sus claves seed:v1:<sku> sin modificar productos mantenidos por el usuario.
+- Resolver la identidad de demostración con la operación persistida del actor y su movimiento, nunca por prioridad de SKU ni por nombres editables. Validar todo el catálogo antes de registrar entradas; rechazar datos ambiguos.
+- Las pruebas de carga usan esquemas propios aislados en p12_test, con SQL y roles reales y sin modificar el esquema operativo ni sus datos. Conservar los fixtures y separar los ensayos fallidos de la validación final.
 - Los recibos JSON originales son inmutables. Las guías narrativas tienen rutas funcionales; las rutas antiguas del inventario de hashes siguen identificando el commit histórico. Guardar verificaciones nuevas separadas del cierre.
 - Los títulos de cambios y las salidas usan nombres del dominio, sin numeraciones de entregas ni atribuciones personales.
+- El detector revisa archivos propios nuevos y existentes, incluidos nombres y evidencias. Las excepciones se limitan a identificadores técnicos concretos en sus consumidores, anclajes de la ventana autorizada y recibos originales comprobados por bytes; no excluir carpetas completas.

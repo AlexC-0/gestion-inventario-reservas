@@ -4,6 +4,7 @@ import { hashPassword } from '../apps/api/src/auth/password.js';
 import { createProduct, recordMovement } from '../apps/api/src/inventory/service.js';
 import { transaction } from '../apps/api/src/db.js';
 import { required } from '../apps/api/src/config.js';
+import { movementFingerprint,type MovementInput } from '../apps/api/src/inventory/rules.js';
 export async function seed(migrationPool:Pool,runtimePool:Pool) {
   const accounts=[
     {username:'operaciones',name:'Operaciones Demo',role:'OPERATIONS',key:'DEMO_OPERATIONS_PASSWORD'},
@@ -25,12 +26,34 @@ export async function seed(migrationPool:Pool,runtimePool:Pool) {
     {sku:'ALM-CUADERNO-001',legacySku:'P12-DEMO-001',name:'Cuaderno de almacén',quantity:20},
     {sku:'ALM-CAJA-001',legacySku:'P12-DEMO-002',name:'Caja organizadora',quantity:10},
   ];
-  for(const item of catalog) {
-    // Los alias existentes conservan SKU, datos del usuario y clave de entrada inicial.
-    let product=(await runtimePool.query('SELECT id,sku FROM p12.products WHERE sku=ANY($1::text[]) ORDER BY (sku=$2) DESC',[ [item.legacySku,item.sku],item.legacySku])).rows[0];
-    if(!product) product=await createProduct(runtimePool,actor.id,{sku:item.sku,name:item.name,reason:'Alta ficticia de demostración'});
-    const sku=product.sku,quantity=item.quantity;
-    await recordMovement(runtimePool,actor.id,product.id,'seed:v1:'+sku,{type:'IN',quantity,reason:'Entrada inicial ficticia de demostración'});
+  // Resolver el catálogo completo antes de crear productos o registrar entradas.
+  const plans=[];
+  for(const item of catalog){
+    const input:MovementInput={type:'IN',quantity:item.quantity,reason:'Entrada inicial ficticia de demostración'};
+    const products=(await runtimePool.query<{id:string;sku:string}>('SELECT id,sku FROM p12.products WHERE sku=ANY($1::text[])',[[item.sku,item.legacySku]])).rows;
+    const operations=(await runtimePool.query(`SELECT o.id,o.key,o.fingerprint,o.response,
+      m.id AS movement_id,m.product_id,m.actor_id,m.type,m.quantity::int,m.delta::int,m.reason,m.origin
+      FROM p12.operations o LEFT JOIN p12.movements m ON m.operation_id=o.id
+      WHERE o.actor_id=$1 AND o.key=ANY($2::text[])`,[actor.id,[item.sku,item.legacySku].map(sku=>'seed:v1:'+sku)])).rows;
+    const fail=()=>new Error('Identidad de demostración no resoluble para '+item.sku+'; no se registran entradas.');
+    if(operations.length===0){
+      if(products.length)throw fail();
+      plans.push({item,input,product:undefined,key:'seed:v1:'+item.sku});
+      continue;
+    }
+    if(operations.length!==1)throw fail();
+    const operation=operations[0],product=products.find(product=>product.id===operation.product_id);
+    const response=operation.response;
+    if(!product||operation.actor_id!==actor.id||operation.origin!=='MANUAL'
+      ||operation.type!==input.type||operation.quantity!==input.quantity||operation.delta!==input.quantity||operation.reason!==input.reason
+      ||operation.fingerprint!==movementFingerprint(product.id,input)
+      ||!response||response.id!==operation.movement_id||response.operationId!==operation.id||response.productId!==product.id
+      ||response.type!==input.type||response.quantity!==input.quantity||response.reason!==input.reason)throw fail();
+    plans.push({item,input,product,key:operation.key as string});
+  }
+  for(const plan of plans){
+    const product=plan.product??await createProduct(runtimePool,actor.id,{sku:plan.item.sku,name:plan.item.name,reason:'Alta ficticia de demostración'});
+    await recordMovement(runtimePool,actor.id,product.id,plan.key,plan.input);
   }
   console.log('Seed repetible completado; actividad y contraseñas existentes conservadas.');
 }

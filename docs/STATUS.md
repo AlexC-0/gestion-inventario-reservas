@@ -1,18 +1,48 @@
 # Estado de inventario y reservas
 
-Fecha de revisión editorial: 10 de diciembre de 2026, Europe/Madrid.
+Fecha de corrección y verificación: 10 de diciembre de 2026, Europe/Madrid.
 
 La V1 conserva el cierre técnico del **7 de diciembre de 2026** vinculado a **a0d3002e8008fcff9db438e333f463586e932b3d** y la [matriz A1–A9](ACCEPTANCE.md). Ese cierre acredita el alcance funcional local y sus límites; no acredita despliegue público. Las ampliaciones requieren una decisión independiente.
 
-## Repositorio y revisión actual
+## Repositorio y revisión anterior
 
-Raíz: carpeta gestion-inventario-reservas del repositorio AlexC-0/gestion-inventario-reservas. Rama main. Remoto origin: https://github.com/AlexC-0/gestion-inventario-reservas.git. HEAD comprobado al iniciar la revisión: 4ea7cc6953ce0cf7b756f0492376a329f1150a7a, coincidente con la base publicada indicada. El árbol de trabajo estaba limpio. Esta revisión prepara cambios locales; no ejecuta staging, commit, push ni publicación. El cotejo local no comprueba cambios posteriores del remoto.
+La revisión editorial anterior partió de 4ea7cc6953ce0cf7b756f0492376a329f1150a7a, con el árbol limpio, y preparó cambios locales sin operaciones de publicación. Esa preparación quedó incorporada a la base publicada indicada para esta corrección: 045cef5501e3cd680e0371ea77a6295dc678c0e3.
+
+Al iniciar esta corrección se comprobaron la carpeta gestion-inventario-reservas, rama main, origin https://github.com/AlexC-0/gestion-inventario-reservas.git y HEAD 045cef5501e3cd680e0371ea77a6295dc678c0e3, sin cambios pendientes. La corrección actual permanece local, sin staging, commit ni push. La comprobación de referencias locales no acredita cambios posteriores del remoto.
 
 Los textos públicos usan Inventario y reservas en acceso, marca, barra lateral, pie, pestaña, sonda y arranque. El catálogo nuevo usa SKU de almacén; el seed reconoce los SKU antiguos y conserva sus claves iniciales, productos y actividad. Se mantienen esquema, roles, marcador persistido, cookie y espacios de intenciones. Las guías narrativas tienen nombres funcionales y los recibos originales conservan sus bytes.
 
-## Verificaciones de esta revisión
+## Corrección de la identidad del catálogo
 
-| Verificación | Comando o método | Resultado actual |
+El seed ya no elige un producto por prioridad de SKU ni por su nombre editable. Busca las claves iniciales de ambos alias para el actor vigente y comprueba la operación persistida, su huella, respuesta y movimiento original: producto, actor, dirección, cantidad, motivo y origen. Reutiliza el ID y la clave acreditados. Si faltan pruebas con productos existentes, hay varias entradas candidatas o la clave pertenece a otro producto, rechaza la carga antes de registrar movimientos. Primero resuelve todo el catálogo. Las bases nuevas conservan la inicialización con SKU funcionales.
+
+Las regresiones usan esquemas nuevos independientes dentro de p12_test. Aplican las migraciones existentes en su espacio de nombres y usan los servicios ordinarios con clientes y roles PostgreSQL reales. El adaptador solo cambia el identificador de esquema en SQL; no modifica parámetros ni simula respuestas. No se cambia el esquema operativo, no se vacían bases y no se modifica el libro para preparar datos. Los esquemas y el ensayo fallido inicial se conservan para inspección.
+
+| Caso de coexistencia | Producto con entrada inicial | Producto manual | Movimientos antes/después | Operaciones antes/después |
+| --- | --- | --- | --- | --- |
+| Instalación funcional y alta manual histórica | Caja funcional: 10 → 10 | Caja con alias histórico: 0 → 0 | 2 → 2 | 2 → 2 |
+| Instalación histórica y alta manual funcional | Caja con alias histórico: 10 → 10 | Caja funcional: 0 → 0, inactiva conservada | 2 → 2 | 2 → 2 |
+
+Los recuentos incluyen también la entrada del cuaderno: una sola entrada pertenece a cada caja sembrada y ninguna al producto manual. Se conservan ambos IDs, nombres, activación y hashes de todas las tablas antes/después de repetir. Los hashes de tabla usan SHA-256 del JSON de filas ordenadas por su representación JSONB; no sustituyen huellas de archivos. La primera regresión reprodujo el defecto anterior: el producto manual pasó de cero a diez y los movimientos y operaciones de dos a tres. El resultado fallido se guardó separado; no se corrigieron esos datos para obtener el ensayo final.
+
+| Verificación actual | Comando o método | Resultado |
+| --- | --- | --- |
+| Dependencias | npm ci | 248 paquetes instalados; auditoría de 251, cero vulnerabilidades |
+| Identidad previa | node --env-file=.env --import tsx .local/seed-validation/inspect.ts | p12_test, finalidad test, rol mínimo; OID 16391 distinto de desarrollo e instalación y cero sesiones ajenas |
+| Tipos, lint, reglas y builds | npm run verify | Correcto: 26 unitarias, incluidas las 16 anteriores y 10 pruebas versionadas del detector; tipos, lint, API/React y revisión correctos |
+| Integración PostgreSQL | npm run test:integration | 65 correctas: las 58 anteriores y siete regresiones adicionales del seed; ocho escenarios del seed en total |
+| Conservación | node --env-file=.env --import tsx .local/seed-validation/inspect.ts --after | Desarrollo e instalación previa con mismos OID y hashes de todas sus tablas |
+| Recibos y aceptación | node .local/seed-validation/check-evidence.mjs | Los cuatro recibos idénticos por bytes a HEAD y a sus SHA-256 esperados; archivo de aceptación intacto, incluidas nueve filas A1–A9 |
+| Formato | git diff --check | Correcto |
+| Interfaz | scripts/browser-native.ps1 -Action List | Sin ventana con los anclajes autorizados; acceso y vista con sesión pendientes, sin llamadas Playwright |
+
+Las pruebas editoriales versionadas crean archivos nuevos y cubren referencias numeradas de planificación, marcas en minúsculas, nombres de archivo y evidencias nuevas. Los controles positivos comprueban nombres funcionales, créditos, referencias técnicas, identificadores persistidos y anclajes en sus consumidores concretos. Los cuatro recibos solo se exceptúan si coinciden sus bytes exactos. No hay exclusiones por carpeta.
+
+Los resultados actuales están separados en .local/seed-validation y .local/evidence/seed. La instalación nueva y la repetición histórica se vuelven a ejercitar en los esquemas aislados; no se repite la instalación HTTP ni la demostración completa, ya acreditadas, por esta corrección del seed y del detector. El esquema, los roles, las sesiones, las intenciones, la autorización, CSRF, la idempotencia y las reglas de inventario se conservan.
+
+## Verificaciones de la revisión anterior
+
+| Verificación | Comando o método | Resultado registrado entonces |
 | --- | --- | --- |
 | Dependencias | npm ci --no-fund | 248 paquetes instalados; auditoría de 251, cero vulnerabilidades |
 | Identidad y aislamiento | node --env-file=.env --import tsx .local/editorial/inspect.ts | p12_test, finalidad test, rol p12_runtime; OID distinto de desarrollo e instalación; cero sesiones ajenas |
@@ -35,9 +65,9 @@ La instalación histórica poblada no se reutilizó como vacía. Se ejecutó npm
 
 Confirmación multilínea, cancelación, compensación completa, permisos, CSRF, revocación, idempotencia por actor y contención se verificaron en las 58 pruebas. Confirmar genera una salida por línea y un terminal sin duplicación; cancelar libera R; compensar conserva el original y la reserva terminal. La sonda sigue ejecutando SELECT 1 y devuelve status=ok con project=Inventario y reservas. La señal de arranque comprobada fue «Inventario y reservas disponible en el puerto 3001»; el título servido, «Inventario y reservas».
 
-Las verificaciones actuales se guardan separadas de las históricas en .local/editorial y .local/evidence/integration, unit, installation e interface. Una comprobación de título servido y bytes HTML no equivale a una comprobación visual en navegador. No se acredita el vínculo del puente por enfocar Chrome.
+Las verificaciones de esa revisión se guardaron separadas de las históricas en .local/editorial y .local/evidence/integration, unit, installation e interface. Una comprobación de título servido y bytes HTML no equivale a una comprobación visual en navegador. No se acredita el vínculo del puente por enfocar Chrome.
 
-La copia de instalación identifica por archivo los bytes exactos y su normalización exclusivamente CRLF→LF. Los ajustes documentales, del detector y del controlador posteriores a esa copia se verifican en el árbol final; no se atribuyen al inventario de la copia anterior. Los 24 artefactos API/React se cotejan por bytes exactos entre ambas compilaciones, sin reutilizar huellas históricas.
+La copia de instalación identificó por archivo los bytes exactos y su normalización exclusivamente CRLF→LF. Los ajustes documentales, del detector y del controlador posteriores a esa copia se verificaron en el árbol final de esa revisión; no se atribuyeron al inventario de la copia anterior. Los 24 artefactos API/React se cotejaron por bytes exactos entre ambas compilaciones, sin reutilizar huellas históricas.
 
 ## Verificación pendiente
 
