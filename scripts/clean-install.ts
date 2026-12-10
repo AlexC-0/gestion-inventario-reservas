@@ -9,6 +9,7 @@ import { createPool } from '../apps/api/src/db.js';
 import { required } from '../apps/api/src/config.js';
 import { migrate,inspectUrl } from './migration.js';
 import { seed } from './seed-data.js';
+import { editProduct,recordMovement } from '../apps/api/src/inventory/service.js';
 import { verifyRuntimeIdentity } from '../apps/api/src/runtime-identity.js';
 import { reconcile,assertReconciled,reconciliationSummary } from '../apps/api/src/reconciliation.js';
 const ownerUrl=required('CLEAN_MIGRATION_DATABASE_URL'),runtimeUrl=required('CLEAN_DATABASE_URL');
@@ -22,7 +23,7 @@ async function start(){
  listening=false;
  child=spawn(process.execPath,[resolve('apps/api/dist/server.js')],{cwd:process.cwd(),windowsHide:true,stdio:['ignore','pipe','pipe'],
   env:{...process.env,DATABASE_URL:runtimeUrl,APP_ORIGIN:origin,DEV_ORIGIN:origin,PORT:'3001',HOST:'127.0.0.1',NODE_ENV:'development'}});
- child.stdout!.on('data',(data:Buffer)=>{if(data.toString('utf8').includes('P12 disponible en el puerto 3001'))listening=true;});
+ child.stdout!.on('data',(data:Buffer)=>{if(data.toString('utf8').includes('Inventario y reservas disponible en el puerto 3001'))listening=true;});
  child.stderr!.on('data',()=>{});
  const startupDeadline=Date.now()+30000;
  while(Date.now()<startupDeadline){
@@ -68,10 +69,19 @@ try{
  // Reserva el puerto antes de mutar la base, sin aceptar un servidor que ya lo ocupe.
  const net=await import('node:net');const probe=net.createServer();await new Promise<void>((ok,fail)=>{probe.once('error',fail);probe.listen(3001,'127.0.0.1',ok);});await new Promise<void>(ok=>probe.close(()=>ok()));
  await migrate(ownerUrl,'p12_clean');await seed(owner,runtime);
+ const demo=(await runtime.query('SELECT id,sku,name FROM p12.products ORDER BY sku')).rows;
+ ensure(demo.length===2&&demo[0].sku==='ALM-CAJA-001'&&demo[1].sku==='ALM-CUADERNO-001','Catálogo nuevo sin SKU funcionales');
+ ensure(demo[0].name==='Caja organizadora'&&demo[1].name==='Cuaderno de almacén','Nombres de almacén incorrectos');
+ const actor=(await runtime.query("SELECT id FROM p12.users WHERE username='operaciones'")).rows[0];
+ await editProduct(runtime,actor.id,demo[0].id,{name:'Caja de repuestos mantenida por el usuario',active:true,reason:'Personalización ficticia del catálogo'});
+ await recordMovement(runtime,actor.id,demo[0].id,randomUUID(),{type:'OUT',quantity:1,reason:'Uso ficticio previo a repetir el seed'});
  const runtimeIdentity=await verifyRuntimeIdentity(runtime);
  await start();
  const htmlResponse=await fetch(origin+'/'),html=Buffer.from(await htmlResponse.arrayBuffer());
  ensure(htmlResponse.ok&&html.equals(await readFile('apps/web/dist/index.html')),'React limpio no corresponde al build');
+ ensure(html.toString('utf8').includes('<title>Inventario y reservas</title>'),'Título de aplicación incorrecto');
+ const health=await (await fetch(origin+'/api/health')).json() as {status:string;project:string};
+ ensure(health.status==='ok'&&health.project==='Inventario y reservas','Sonda pública incorrecta');
  const resources=[];
  for(const match of html.toString('utf8').matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)){
   const response=await fetch(origin+match[1]),bytes=Buffer.from(await response.arrayBuffer());
@@ -98,8 +108,9 @@ try{
  const evidence={command:'npm run test:install',date:new Date().toISOString(),database:'p12_clean',origin,serverReinstalled:false,
   initialSchemas:initial,initialPublicObjects:initialObjects,runtimeIdentity,realChildProcess:true,reactServed:resources,
   operation:{productId:p.id,reservationId:r.id,balance,confirmationOutputs:outputs,terminalEvents:terminals},
+  demoCatalog:{functionalSkus:true,userChangesPreserved:true},health,applicationTitle:'Inventario y reservas',
   repetition:{allTablesUnchanged:true,before,after},restart:{sameResponse:true,sessionSurvived:true},reconciliation:reconciliationSummary(rows),result:'comprobado'};
- await mkdir('.local/evidence/delivery-4',{recursive:true});
- await writeFile('.local/evidence/delivery-4/clean-install.json',JSON.stringify(evidence,null,2)+'\n');
+ await mkdir('.local/evidence/installation',{recursive:true});
+ await writeFile('.local/evidence/installation/clean-install.json',JSON.stringify(evidence,null,2)+'\n');
  console.log('Instalación V1 comprobada: base vacía, proceso HTTP/React real, 10→3→7/0/7, repetición íntegra y reinicio.');
 }finally{await stop();await owner.end();await runtime.end();}

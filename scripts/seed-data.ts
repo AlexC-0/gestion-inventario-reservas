@@ -21,9 +21,15 @@ export async function seed(migrationPool:Pool,runtimePool:Pool) {
   }
   const actor=(await runtimePool.query("SELECT id,role,active FROM p12.users WHERE username='operaciones'")).rows[0];
   if(!actor.active||actor.role!=='OPERATIONS') throw new Error('Cuenta de seed inactiva o modificada; no se sustituye');
-  for(const [sku,name,quantity] of [['P12-DEMO-001','Cuaderno de almacén',20],['P12-DEMO-002','Caja organizadora',10]] as const) {
-    let product=(await runtimePool.query('SELECT id FROM p12.products WHERE sku=$1',[sku])).rows[0];
-    if(!product) product=await createProduct(runtimePool,actor.id,{sku,name,reason:'Alta ficticia de demostración'});
+  const catalog=[
+    {sku:'ALM-CUADERNO-001',legacySku:'P12-DEMO-001',name:'Cuaderno de almacén',quantity:20},
+    {sku:'ALM-CAJA-001',legacySku:'P12-DEMO-002',name:'Caja organizadora',quantity:10},
+  ];
+  for(const item of catalog) {
+    // Los alias existentes conservan SKU, datos del usuario y clave de entrada inicial.
+    let product=(await runtimePool.query('SELECT id,sku FROM p12.products WHERE sku=ANY($1::text[]) ORDER BY (sku=$2) DESC',[ [item.legacySku,item.sku],item.legacySku])).rows[0];
+    if(!product) product=await createProduct(runtimePool,actor.id,{sku:item.sku,name:item.name,reason:'Alta ficticia de demostración'});
+    const sku=product.sku,quantity=item.quantity;
     await recordMovement(runtimePool,actor.id,product.id,'seed:v1:'+sku,{type:'IN',quantity,reason:'Entrada inicial ficticia de demostración'});
   }
   console.log('Seed repetible completado; actividad y contraseñas existentes conservadas.');

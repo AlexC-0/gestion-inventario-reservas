@@ -5,7 +5,7 @@ import { inspectUrl } from './migration.js';
 import { reconcile,assertReconciled,reconciliationSummary } from '../apps/api/src/reconciliation.js';
 const phase=process.argv[2]??'prepare',run=process.argv.find(arg=>arg.startsWith('--run='))?.slice(6);
 if(run&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(run))throw new Error('Identificador de demostración inválido');
-const folder='.local/evidence/delivery-4'+(run?'/demos/'+run:''),file=folder+'/demo.json';
+const folder='.local/evidence/demonstration'+(run?'/demos/'+run:''),file=folder+'/demo.json';
 if(phase==='prepare'){
  const stamp=Date.now().toString();
  const data={stamp,skuA:'V1-A-'+stamp,skuB:'V1-B-'+stamp,nameA:'Demo V1 A '+stamp,nameB:'Demo V1 B '+stamp,

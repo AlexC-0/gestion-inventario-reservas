@@ -5,7 +5,7 @@ export const allowedNames=['p12_dev','p12_test','p12_clean'];
 export function inspectUrl(raw:string,expected?:string) {
   const url=new URL(raw), database=decodeURIComponent(url.pathname.slice(1));
   if(!['127.0.0.1','localhost'].includes(url.hostname)||url.port!=='55432'||!allowedNames.includes(database)||expected && database!==expected)
-    throw new Error('Destino P12 no reconocido');
+    throw new Error('Destino de inventario no reconocido');
   return {url,database};
 }
 export async function migrate(raw:string,expected?:string) {

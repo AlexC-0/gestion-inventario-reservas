@@ -23,5 +23,5 @@ try {
     await client.query('REVOKE ALL ON DATABASE '+name+' FROM PUBLIC');
     await client.query('GRANT CONNECT ON DATABASE '+name+' TO p12_migrator,p12_runtime');
   }
-  console.log('Recursos P12 verificados: p12_dev, p12_test, p12_clean; roles separados.');
+  console.log('Recursos de inventario verificados: p12_dev, p12_test, p12_clean; roles separados.');
 } finally { await client.end(); }

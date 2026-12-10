@@ -1,11 +1,11 @@
-# Evidencias de la entrega 2
+# Reservas multilínea y cancelación
 
 Entorno: Windows x64, Node 24.13.0, npm 11.6.2 y PostgreSQL real 18.7. Fecha 2026-12-07, Europe/Madrid. Bases propias p12_dev y p12_test; datos ficticios. [Recibo sanitizado](entrega-2.json).
 
 | Comando o ejecución | Base | Esperado | Observado / conclusión |
 | --- | --- | --- | --- |
 | Ejecutor de migración incremental con comparación antes/después | p12_dev, p12_test | Esquema nuevo sin modificar tablas anteriores | Una migración por base; contenidos y recuentos anteriores idénticos |
-| npm run db:migrate; npm run db:test:prepare | Bases explícitas P12 | Reaplicación sin alterar historia | Comandos disponibles para reproducir; migración ya aplicada |
+| npm run db:migrate; npm run db:test:prepare | Bases explícitas de inventario | Reaplicación sin alterar historia | Comandos disponibles para reproducir; migración ya aplicada |
 | npm run verify | No usa persistencia para reglas | Tipos, lint, reglas, build y revisión correctos | 16 unitarias y builds correctos |
 | npm run test:integration | p12_test | Regresión y reservas con persistencia y concurrencia | 33 escenarios correctos, sin mocks de PostgreSQL |
 | npm run demo:reservations | p12_dev | Dos productos nuevos con entradas trazables | Stock 10 y 8; sin reset ni reutilización de otro proyecto |
@@ -51,6 +51,8 @@ Hallazgo corregido: el nombre accesible de un textarea controlado variaba al con
 
 Cada hash nuevo identifica su archivo y usa SHA-256 de los bytes locales exactos, sin convertir saltos de línea, salvo el campo explícito lfNormalizedSha256 del lockfile, que sustituye únicamente CRLF por LF antes de UTF-8. El hash del blob Git usa sus bytes exactos.
 
-El hash publicado del lockfile de entrega 1 corresponde a CRLF. Su contenido Git normalizado utiliza LF. Se conserva el recibo histórico y no se presenta la diferencia de representación como cambio de dependencias.
+El hash publicado del lockfile de inventario inicial corresponde a CRLF. Su contenido Git normalizado utiliza LF. Se conserva el recibo histórico y no se presenta la diferencia de representación como cambio de dependencias.
 
-Se revisaron archivos afectados y reglas propias, documentación, comentarios, interfaz, scripts y metadatos. Las licencias e identificadores funcionales legítimos se conservan. No se modifican historial ni materiales remotos. Las evidencias de entrega 1 permanecen históricas, con sus resultados originales.
+Se revisaron archivos afectados y reglas propias, documentación, comentarios, interfaz, scripts y metadatos. Las licencias e identificadores funcionales legítimos se conservan. No se modifican historial ni materiales remotos. Las evidencias de inventario inicial permanecen históricas, con sus resultados originales.
+
+Esta guía conserva resultados históricos. Su recibo JSON original mantiene bytes, nombres internos y referencias al commit de validación; las rutas anteriores se pueden consultar en ese commit. Las verificaciones posteriores se registran en [estado](../STATUS.md).

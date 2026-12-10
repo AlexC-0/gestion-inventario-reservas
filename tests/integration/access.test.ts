@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir,writeFile } from 'node:fs/promises';
 import { beforeAll,afterAll,describe,it,expect } from 'vitest';
-import { makeDelivery3Harness,type Delivery3Harness,type TestSession } from './delivery3-fixtures.js';
+import { makeInventoryHarness,type InventoryHarness,type TestSession } from './inventory-fixtures.js';
 import { createPool } from '../../apps/api/src/db.js';
 import { buildApp } from '../../apps/api/src/app.js';
 import { hashPassword } from '../../apps/api/src/auth/password.js';
 import { required } from '../../apps/api/src/config.js';
-describe('Entrega 3: accesos revocables y último administrador',()=>{
- let h:Delivery3Harness;const evidence:Record<string,unknown>={};
- beforeAll(async()=>{h=await makeDelivery3Harness('access');});
- afterAll(async()=>{await mkdir('.local/evidence/delivery-4',{recursive:true});await writeFile('.local/evidence/delivery-4/access.json',JSON.stringify(evidence,null,2));await h.close();});
+describe('accesos revocables y último administrador',()=>{
+ let h:InventoryHarness;const evidence:Record<string,unknown>={};
+ beforeAll(async()=>{h=await makeInventoryHarness('access');});
+ afterAll(async()=>{await mkdir('.local/evidence/integration',{recursive:true});await writeFile('.local/evidence/integration/access.json',JSON.stringify(evidence,null,2));await h.close();});
  const profile=(role='SALES',active=true)=>({displayName:'Cuenta de acceso ficticia',role,active});
  const patch=(id:string,role='SALES',active=true,actor=h.admin)=>h.request('PATCH','/api/users/'+id,profile(role,active),actor);
  async function created(role='SALES'){

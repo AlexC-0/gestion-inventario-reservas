@@ -48,7 +48,7 @@ export async function buildApp(config:Config,pool:Pool) {
   });
   app.get('/api/health',async()=>{
     await pool.query('SELECT 1');
-    return {status:'ok',project:'P12'};
+    return {status:'ok',project:'Inventario y reservas'};
   });
   app.post<{Body:{username:string;password:string}}>('/api/login',{
     config:{rateLimit:{max:10,timeWindow:'15 minutes'}},

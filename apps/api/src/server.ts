@@ -10,9 +10,9 @@ process.once('SIGTERM',()=>void stop());
 try {
   await verifyRuntimeIdentity(pool);
   await app.listen({host:process.env.HOST??'127.0.0.1',port:Number(process.env.PORT??3000)});
-  console.log('P12 disponible en el puerto '+(process.env.PORT??3000));
+  console.log('Inventario y reservas disponible en el puerto '+(process.env.PORT??3000));
 } catch {
-  console.error('P12 no ha podido arrancar. Comprueba PostgreSQL, configuración y puerto.');
+  console.error('Inventario y reservas no ha podido arrancar. Comprueba PostgreSQL, configuración y puerto.');
   await stop();
   process.exitCode=1;
 }

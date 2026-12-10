@@ -55,12 +55,18 @@ beforeAll(async()=>{
 afterAll(async()=>{
   if(app)await app.close();
   await pool.end();await owner.end();
-  await mkdir('.local/evidence',{recursive:true});
-  await writeFile('.local/evidence/delivery-4/inventory-regression.json',JSON.stringify(observations,null,2));
+  await mkdir('.local/evidence/integration',{recursive:true});
+  await writeFile('.local/evidence/integration/inventory-regression.json',JSON.stringify(observations,null,2));
 });
 describe('HTTP y PostgreSQL real',()=>{
+  it('mantiene la sonda PostgreSQL con nombre público separado de la identidad persistida',async()=>{
+    const response=await app.inject('/api/health');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({status:'ok',project:'Inventario y reservas'});
+    expect((await pool.query('SELECT project FROM p12.resource_identity')).rows).toEqual([{project:'P12'}]);
+  });
   it('rechaza base de desarrollo antes de cualquier preparación',async()=>{
-    await expect(guardTestDatabase(pool,required('DATABASE_URL'))).rejects.toThrow('Destino P12');
+    await expect(guardTestDatabase(pool,required('DATABASE_URL'))).rejects.toThrow('Destino de inventario');
     scenarios.guard={expected:'rechazo de desarrollo',observed:'rechazo antes de escrituras'};
   });
   it('401 sin sesión y 403 Comercial sin efectos',async()=>{
@@ -180,10 +186,10 @@ describe('HTTP y PostgreSQL real',()=>{
   });
   it('fallo SQL tras actualizar saldo revierte saldo, movimiento y clave',async()=>{
     const p=await product(),key=randomUUID();
-    await owner.query("CREATE OR REPLACE FUNCTION p12.test_fail_movement() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.reason='P12_FAULT_ATOMICITY' THEN RAISE EXCEPTION 'controlled test failure'; END IF; RETURN NEW; END $$");
+    await owner.query("CREATE OR REPLACE FUNCTION p12.test_fail_movement() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.reason='INVENTORY_FAULT_ATOMICITY' THEN RAISE EXCEPTION 'controlled test failure'; END IF; RETURN NEW; END $$");
     await owner.query('CREATE TRIGGER test_fail_movement BEFORE INSERT ON p12.movements FOR EACH ROW EXECUTE FUNCTION p12.test_fail_movement()');
     try {
-      const failed=await move(p.id,4,'IN',key,operations,'P12_FAULT_ATOMICITY');
+      const failed=await move(p.id,4,'IN',key,operations,'INVENTORY_FAULT_ATOMICITY');
       expect(failed.statusCode).toBe(500);
       expect(failed.body).not.toContain('controlled test failure');
       expect(await state(p.id)).toEqual({physical:0,reserved:0,count:0,total:0});
@@ -192,7 +198,7 @@ describe('HTTP y PostgreSQL real',()=>{
       await owner.query('DROP TRIGGER test_fail_movement ON p12.movements');
       await owner.query('DROP FUNCTION p12.test_fail_movement()');
     }
-    expect((await move(p.id,4,'IN',key,operations,'P12_FAULT_ATOMICITY')).statusCode).toBe(201);
+    expect((await move(p.id,4,'IN',key,operations,'INVENTORY_FAULT_ATOMICITY')).statusCode).toBe(201);
     expect(await state(p.id)).toEqual({physical:4,reserved:0,count:1,total:4});
     scenarios.atomicity={expected:'rollback total entre UPDATE saldo e INSERT movimiento; retry único',observed:'cumplido con trigger de prueba exclusivo p12_test y retirado en finally'};
   });

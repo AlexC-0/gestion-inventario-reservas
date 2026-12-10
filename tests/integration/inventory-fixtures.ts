@@ -9,9 +9,9 @@ import { hashPassword } from '../../apps/api/src/auth/password.js';
 import { guardTestDatabase } from '../../scripts/test-database.js';
 import type { Role } from '../../apps/api/src/auth/session.js';
 export interface TestSession {id:string;username:string;role:Role;cookie:string;csrf:string;}
-export async function makeDelivery3Harness(label:string) {
+export async function makeInventoryHarness(label:string) {
  const raw=required('TEST_DATABASE_URL'),ownerRaw=required('TEST_MIGRATION_DATABASE_URL');
- const name='p12-d3-'+label;
+ const name='inventory-test-'+label;
  const pool=createPool(raw,name),owner=createPool(ownerRaw,name+'-owner'),observer=createPool(raw,name+'-observer');
  await guardTestDatabase(pool,raw);await guardTestDatabase(owner,ownerRaw);
  const origin='http://localhost:3000',config={databaseUrl:raw,origins:[origin],secureCookie:false,sessionTtlSeconds:3600};
@@ -27,7 +27,7 @@ export async function makeDelivery3Harness(label:string) {
   return {response,session:{...data.user,cookie,csrf:data.csrfToken} as TestSession};
  }
  async function fixture(role:Role) {
-  const id=randomUUID(),username='d3-'+label+'-'+role.toLowerCase()+'-'+randomUUID();
+  const id=randomUUID(),username='warehouse-'+label+'-'+role.toLowerCase()+'-'+randomUUID();
   await owner.query('INSERT INTO p12.users(id,username,display_name,role,password_hash) VALUES($1,$2,$3,$4,$5)',
    [id,username,'Cuenta ficticia '+role,role,await hashPassword(required('DEMO_ADMIN_PASSWORD'))]);
   ownedIds.push(id);
@@ -40,7 +40,7 @@ export async function makeDelivery3Harness(label:string) {
  }
  async function get(url:string,session=sales,instance=app){return instance.inject({url,headers:{cookie:session.cookie}});}
  async function product(quantity=10){
-  const created=await request('POST','/api/products',{sku:'D3-'+randomUUID(),name:'Producto ficticio entrega 3',reason:'Fixture aislado'},operations);
+  const created=await request('POST','/api/products',{sku:'ALM-'+randomUUID(),name:'Producto ficticio de almacén',reason:'Fixture aislado'},operations);
   expect(created.statusCode).toBe(201);const data=created.json<{id:string;name:string}>();
   let movementId='';
   if(quantity){const moved=await request('POST','/api/products/'+data.id+'/movements',{type:'IN',quantity,reason:'Entrada ficticia'},operations);expect(moved.statusCode).toBe(201);movementId=moved.json().id;}
@@ -81,4 +81,4 @@ export async function makeDelivery3Harness(label:string) {
    await pool.end();await owner.end();await observer.end();
   }};
 }
-export type Delivery3Harness=Awaited<ReturnType<typeof makeDelivery3Harness>>;
+export type InventoryHarness=Awaited<ReturnType<typeof makeInventoryHarness>>;

@@ -36,7 +36,7 @@ if(!existsSync(join(bin,'postgres.exe'))||!existsSync(join(distribution,'pgsql/s
   writeFileSync(join(root,'postgres-distribution.json'),JSON.stringify({version:expectedVersion,url,sha256:actual},null,2));
 }
 if(!existsSync(marker)) {
-  if(command!=='up'||existsSync(data))throw new Error('Directorio de datos sin identidad P12; no se modifica.');
+  if(command!=='up'||existsSync(data))throw new Error('Directorio de datos sin identidad de inventario; no se modifica.');
   const password=process.env.P12_BOOTSTRAP_PASSWORD;
   if(!password||password.length<16)throw new Error('Falta contraseña privada de bootstrap');
   const pwfile=join(root,'bootstrap-password.tmp');
@@ -53,7 +53,7 @@ const ctl=join(bin,'pg_ctl.exe');
 if(command==='up'){
   const status=spawnSync(ctl,['status','-D',data],{windowsHide:true});
   if(status.status!==0)run(ctl,['start','-D',data,'-l',join(root,'postgres.log'),'-o','-h 127.0.0.1 -p 55432','-w']);
-  console.log('PostgreSQL P12 disponible exclusivamente en 127.0.0.1:55432.');
+  console.log('PostgreSQL de inventario disponible exclusivamente en 127.0.0.1:55432.');
 }else if(command==='stop')run(ctl,['stop','-D',data,'-m','fast','-w']);
 else if(command==='status')run(ctl,['status','-D',data]);
 else throw new Error('Comando permitido: up, stop o status');

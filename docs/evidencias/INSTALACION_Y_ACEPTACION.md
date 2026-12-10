@@ -1,20 +1,20 @@
-# Evidencias de entrega 4
+# Instalación y aceptación de la V1
 
-Entorno validado: Windows x64, Node 24.13.0, npm 11.6.2 y PostgreSQL 18.7 real. Referencia de partida f6aeffe1bca503ac47a545eea0ff1bd7019111f1. Los cambios de entrega 4 son locales y posteriores a esa referencia.
+Entorno validado: Windows x64, Node 24.13.0, npm 11.6.2 y PostgreSQL 18.7 real. Referencia de partida f6aeffe1bca503ac47a545eea0ff1bd7019111f1. Los cambios registrados en ese ensayo eran posteriores a esa referencia; este registro no describe el estado de publicación actual.
 
-La [matriz A1–A9](../ACCEPTANCE.md) está comprobada. La V1 está técnicamente completa localmente y preparada para revisión final de cierre, sin publicación ni cierre automático.
+La [matriz A1–A9](../ACCEPTANCE.md) está comprobada. El ensayo precede al [cierre técnico del 7 de diciembre de 2026](../CLOSURE.md), vinculado a a0d3002. No acredita despliegue público.
 
 ## Verificaciones
 
 - npm run verify: tipos, lint, 16 unitarias, compilación API/React y revisión automatizada.
-- npm run test:integration: 56 pruebas correctas sobre p12_test, incluidas las carreras, fallos y revocaciones de entrega 3.
+- npm run test:integration: 56 pruebas correctas sobre p12_test, incluidas las carreras, fallos y revocaciones de confirmación y accesos.
 - npm run test:install: copia nueva del candidato completo, npm ci, build de producción y ensayo funcional con base vacía.
 - npm run db:reconcile: 13 productos de desarrollo y cero diferencias al finalizar.
 - npm audit --json: cero vulnerabilidades.
 - scripts/demo-proof.ts: consultas independientes y aserciones por fase de la demostración.
 - scripts/demo-loading.ts y browser-native.ps1: observación real del estado de carga, con bloqueo de prueba liberado y cero filas modificadas.
 
-El detalle privado permanece en .local/evidence/delivery-4. El [recibo sanitizado](entrega-4.json) identifica resultados, archivos, bytes y recursos servidos. Las evidencias de entregas 1, 2 y 3 no se reescriben.
+El detalle privado permanece en .local/evidence/delivery-4. El [recibo sanitizado](entrega-4.json) identifica resultados, archivos, bytes y recursos servidos. Los recibos originales de inventario, reservas y confirmación/accesos no se reescriben.
 
 ## Instalación limpia
 
@@ -56,3 +56,5 @@ El recibo final registra inventario del candidato, SHA-256 de bytes exactos y hu
 Revisión editorial automatizada y contextual del conjunto de archivos propios, interfaz, comentarios, instrucciones, metadatos, scripts y materiales finales. No se revisa ni modifica historial o publicaciones remotas. Credenciales, sesiones, datos y respaldos permanecen privados.
 
 TLS público y el adaptador CDP opcional no se ejecutaron y no son requisitos del cierre de esta V1 local. No quedan criterios A1–A9 pendientes en el entorno documentado.
+
+Esta guía conserva resultados históricos. Su recibo JSON original mantiene bytes, nombres internos y referencias al commit de validación; las rutas anteriores se pueden consultar en ese commit. Las verificaciones posteriores se registran en [estado](../STATUS.md).

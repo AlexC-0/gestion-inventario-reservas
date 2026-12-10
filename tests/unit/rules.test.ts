@@ -3,7 +3,7 @@ import { nextPhysical,normalizeSku,movementFingerprint } from '../../apps/api/sr
 import { AppError } from '../../apps/api/src/errors.js';
 describe('reglas de inventario',()=>{
   it('normaliza SKU y rechaza entradas vacías o ilegibles',()=>{
-    expect(normalizeSku(' p12-caja ')).toBe('P12-CAJA');
+    expect(normalizeSku(' alm-caja ')).toBe('ALM-CAJA');
     expect(()=>normalizeSku('  ')).toThrow(AppError);
   });
   it('respeta reservado al calcular la salida, incluso antes de implementar reservas',()=>{

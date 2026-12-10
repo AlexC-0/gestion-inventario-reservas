@@ -1,4 +1,4 @@
-# Evidencias de la entrega 1
+# Inventario: catálogo, movimientos y persistencia
 
 Entorno: Windows x64, Node 24.13.0, npm 11.6.2 y PostgreSQL 18.7. Fecha 2026-12-07, Europe/Madrid. Datos ficticios; no se publican credenciales, cookies o tokens.
 
@@ -7,7 +7,7 @@ El [recibo JSON](entrega-1.json) resume resultados. Los registros completos de i
 | Comando o ejecución | Base | Esperado | Observado / conclusión |
 | --- | --- | --- | --- |
 | npm install | No aplica | Dependencias compatibles y lockfile | Instalación correcta; 0 vulnerabilidades |
-| npm run db:up; npm run db:bootstrap | Clúster P12, puerto 55432 | Proceso propio y roles separados | PostgreSQL real 18.7 operativo |
+| npm run db:up; npm run db:bootstrap | Clúster de inventario, puerto 55432 | Proceso propio y roles separados | PostgreSQL real 18.7 operativo |
 | npm run db:migrate; npm run db:seed | p12_dev | Esquema y datos ficticios trazables | Una migración inicial; tres cuentas y dos productos con movimientos |
 | Repetición de migración y seed | p12_dev | Cero migraciones nuevas y actividad conservada | Cero migraciones; SKU web mantiene 7/0/7 y dos movimientos |
 | npm run verify | No usa persistencia para reglas | Tipos, lint, dominio, build y revisión correctos | 12 pruebas y builds de API/web correctos |
@@ -33,7 +33,7 @@ El timeout de bloqueo produce 503 y tampoco deja clave huérfana. Se comprueban 
 
 ## Navegador
 
-Conexión existente Chromium Extension-Bridge, una sola pestaña conservada. Login de Operaciones, producto ficticio WEB-1796642512114, entrada 10, salida 3, historia y saldos 7/0/7. Se reinicia el proceso API P12 registrado, se recarga y se consultan de nuevo los mismos datos. También se verifican logout/login y ausencia de controles de escritura para Comercial; los rechazos de servidor se prueban por API directa.
+Conexión existente Chromium Extension-Bridge, una sola pestaña conservada. Login de Operaciones, producto ficticio WEB-1796642512114, entrada 10, salida 3, historia y saldos 7/0/7. Se reinicia el proceso API de inventario registrado, se recarga y se consultan de nuevo los mismos datos. También se verifican logout/login y ausencia de controles de escritura para Comercial; los rechazos de servidor se prueban por API directa.
 
 Los formularios se activan con Enter. El puente mantiene document.visibilityState=hidden y el clic normal agota su espera de estabilidad; se usa clic forzado o dispatchEvent para navegación. No se presenta esto como prueba completa del puntero en primer plano. Las condiciones esperan texto, elementos y respuestas; no hay pausas arbitrarias.
 
@@ -41,6 +41,8 @@ Captura privada sin secretos: .local/evidence/browser.png. El adaptador npm run 
 
 ## Revisión editorial
 
-Se revisan README, documentación, AGENTS.md, código, comentarios, interfaz, metadatos, scripts y mensajes propuestos. No hay plantillas propias adicionales ni historial/remoto P12. El lockfile conserva identificadores funcionales y licencias legítimas de dependencias.
+Se revisan README, documentación, AGENTS.md, código, comentarios, interfaz, metadatos, scripts y mensajes propuestos. Ese registro describe el estado de la validación inicial, no el remoto ni HEAD de la revisión actual. El lockfile conserva identificadores funcionales y licencias legítimas de dependencias.
 
 La revisión automatizada se complementa con lectura contextual para detectar atribuciones o relatos personales indirectos. Secretos locales, datos del clúster, sesiones y registros privados están ignorados por Git.
+
+Esta guía conserva resultados históricos. Su recibo JSON original mantiene bytes, nombres internos y referencias al commit de validación; las rutas anteriores se pueden consultar en ese commit. Las verificaciones posteriores se registran en [estado](../STATUS.md).

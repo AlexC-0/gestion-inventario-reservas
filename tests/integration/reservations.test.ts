@@ -31,14 +31,14 @@ async function request(method:'POST'|'PATCH',url:string,payload:unknown,session=
   return app.inject({method,url,payload:JSON.stringify(payload),headers:{'content-type':'application/json',origin,cookie:session.cookie,'x-csrf-token':session.csrf,'idempotency-key':key}});
 }
 async function product(stock=10){
-  const created=await request('POST','/api/products',{sku:'R2-'+randomUUID(),name:'Producto ficticio de reservas',reason:'Fixture entrega 2'},operations);
+  const created=await request('POST','/api/products',{sku:'RES-'+randomUUID(),name:'Producto ficticio de reservas',reason:'Producto de prueba de reservas'},operations);
   expect(created.statusCode).toBe(201);
   const data=created.json<{id:string;name:string}>();
   if(stock)expect((await movement(data.id,stock)).statusCode).toBe(201);
   return data;
 }
 async function movement(id:string,quantity:number,type='IN',key=randomUUID(),actor=operations){
-  return request('POST','/api/products/'+id+'/movements',{type,quantity,reason:'Movimiento ficticio entrega 2'},actor,key);
+  return request('POST','/api/products/'+id+'/movements',{type,quantity,reason:'Movimiento ficticio de reservas'},actor,key);
 }
 const body=(lines:{productId:string;quantity:number}[],reason='Reserva ficticia '+randomUUID()):ReservationInput=>({reason,lines});
 const create=(input:ReservationInput,key=randomUUID(),actor=sales)=>request('POST','/api/reservations',input,actor,key);
@@ -85,8 +85,8 @@ beforeAll(async()=>{
 });
 afterAll(async()=>{
   if(app)await app.close();await pool.end();await owner.end();await observer.end();
-  await mkdir('.local/evidence/delivery-4',{recursive:true});
-  await writeFile('.local/evidence/delivery-4/reservations-regression.json',JSON.stringify(evidence,null,2));
+  await mkdir('.local/evidence/integration',{recursive:true});
+  await writeFile('.local/evidence/integration/reservations-regression.json',JSON.stringify(evidence,null,2));
 });
 describe('reservas en PostgreSQL real',()=>{
   it('reserva 3 sobre 10, cancela dos veces y conserva libro y eventos únicos',async()=>{

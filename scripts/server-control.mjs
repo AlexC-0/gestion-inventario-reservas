@@ -23,7 +23,7 @@ async function stop(){
   throw new Error('El proceso propio no terminó');
 }
 async function start(){
-  if(previous())throw new Error('La API P12 registrada ya está activa');
+  if(previous())throw new Error('La API de inventario registrada ya está activa');
   const log=openSync(resolve('.local/api.log'),'a');
   const child=spawn(process.execPath,['--env-file='+env,entry],{cwd:root,windowsHide:true,detached:true,stdio:['ignore',log,log]});
   closeSync(log);
@@ -31,7 +31,7 @@ async function start(){
   writeFileSync(marker,JSON.stringify({project:'P12',root,entry,pid:child.pid},null,2));
   child.unref();
   for(let i=0;i<100;i++){
-    try {const response=await fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(500)});if(response.ok){console.log('P12 API preparada en http://localhost:3000');return;}}catch { /* La condición de preparación se vuelve a consultar con límite. */ }
+    try {const response=await fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(500)});if(response.ok){console.log('Inventario y reservas preparada en http://localhost:3000');return;}}catch { /* La condición de preparación se vuelve a consultar con límite. */ }
     await delay(50);
   }
   throw new Error('API no preparada; consultar .local/api.log');
@@ -39,5 +39,5 @@ async function start(){
 if(command==='start')await start();
 else if(command==='stop')await stop();
 else if(command==='restart'){await stop();await start();}
-else if(command==='status')console.log(previous()?'API P12 registrada activa':'API P12 sin proceso registrado activo');
+else if(command==='status')console.log(previous()?'API de inventario registrada activa':'API de inventario sin proceso registrado activo');
 else throw new Error('Comando permitido: start, stop, restart o status');

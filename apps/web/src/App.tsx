@@ -118,7 +118,7 @@ export function App() {
   const messages=<>{error&&<div role="alert" className="message error">{error}</div>}{notice&&<div role="status" className="message success">{notice}</div>}</>;
   if(checking)return <main className="login-shell"><p role="status">Comprobando sesión…</p></main>;
   if(!user)return <main className="login-shell">
-    <section className="login-card"><div className="eyebrow">P12 / CONTROL DE EXISTENCIAS</div>
+    <section className="login-card"><div className="eyebrow">Inventario y reservas</div>
       <h1>Tu inventario,<br/>en orden.</h1><p className="muted">Accede al catálogo, registra movimientos y consulta la disponibilidad de tu equipo.</p>
       {messages}<form onSubmit={event=>void login(event)}>
         <label>Usuario<input name="username" autoComplete="username" required maxLength={80}/></label>
@@ -128,12 +128,12 @@ export function App() {
     </section><div className="login-aside" aria-hidden="true"><div className="box-art">▧</div><span>Un registro claro.<br/>Cada unidad cuenta.</span></div>
   </main>;
   return <div className="app-shell">
-    <aside className="sidebar"><a className="brand" href="/">P12<span>Inventario</span></a><p className="nav-label">ESPACIO DE TRABAJO</p>
+    <aside className="sidebar"><a className="brand" href="/">Inventario<span>y reservas</span></a><p className="nav-label">ESPACIO DE TRABAJO</p>
       <button className="nav-item" onClick={()=>{setView('inventory');setSelected(null);setCreating(false);}}>▦ &nbsp; Catálogo</button>
       <button className="nav-item" onClick={()=>{setView('reservations');setSelected(null);setCreating(false);}}>▤ &nbsp; Reservas</button>
       {canWrite&&<button className="nav-item" onClick={()=>setView('reconciliation')}>✓ &nbsp; Conciliación</button>}
       {user.role==='ADMIN'&&<button className="nav-item" onClick={()=>setView('users')}>♙ &nbsp; Usuarios y accesos</button>}
-      <div className="sidebar-bottom"><span className="status-dot"/> Entrega 3<p>Inventario operativo<br/>Datos ficticios del equipo</p></div>
+      <div className="sidebar-bottom"><span className="status-dot"/> Control de existencias<p>Almacén de demostración<br/>Datos ficticios del equipo</p></div>
     </aside>
     <div className="workspace"><header className="topbar"><span>Gestión de existencias</span><div className="session"><span>{user.displayName}<small>{roleNames[user.role]}</small></span><button className="secondary small" disabled={busy} onClick={()=>void logout()}>Cerrar sesión</button></div></header>
       <main className="content">{view==='users'&&user.role==='ADMIN'?<Users onRevoked={sessionRevoked}/>:view==='reconciliation'&&canWrite?<Reconciliation/>:view==='reservations'?<Reservations user={user} products={products} refreshProducts={()=>refresh()}/>:<><div className="eyebrow">INVENTARIO / {selected?'DETALLE':'CATÁLOGO'}</div>
@@ -145,7 +145,7 @@ export function App() {
           <div className="actions"><button disabled={busy} onClick={()=>{const product=products.find(p=>p.id===pending.productId);if(product)openProduct(product);void submitMovement();}}>Reintentar operación pendiente</button>
           <button className="secondary" disabled={busy} onClick={discardPending}>Descartar intención pendiente</button></div></div>}
         {creating&&canWrite&&<section className="panel"><h2>Nuevo producto</h2><form className="catalog-form" onSubmit={event=>void saveProduct(event)}>
-          <label>SKU<input name="sku" required maxLength={64} placeholder="P12-CAJA-001"/></label><label>Nombre del producto<input name="name" required maxLength={160}/></label>
+          <label>SKU<input name="sku" required maxLength={64} placeholder="ALM-CAJA-001"/></label><label>Nombre del producto<input name="name" required maxLength={160}/></label>
           <label>Motivo del alta<input name="catalogReason" required maxLength={500}/></label><button disabled={busy}>Crear producto</button>
         </form></section>}
         {!selected&&<section className="panel catalog"><div className="panel-heading"><h2>Productos <span className="count">{products.length}</span></h2><label className="search">Buscar producto<input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Nombre o SKU"/></label></div>
@@ -187,7 +187,7 @@ export function App() {
             <label>Motivo del cambio<input name="catalogReason" required maxLength={500}/></label><button className="secondary" disabled={busy}>Guardar catálogo</button>
           </form><p className="footnote">El SKU se conserva. La desactivación exige cero existencias y cero reservas.</p></section>}
         </>}
-        <footer>P12 · Libro trazable · Todas las existencias se consultan en el servidor</footer>
+        <footer>Inventario y reservas · Libro trazable · Todas las existencias se consultan en el servidor</footer>
       </>}
       </main>
     </div>

@@ -4,7 +4,7 @@
 
 Se conserva el stack declarado: React/TypeScript, Fastify, pg y migraciones SQL, con versiones exactas y un lockfile. SQL explícito permite controlar el cliente y el orden de bloqueos sin transacciones implícitas de otra capa. PostgreSQL real acredita restricciones y contención; SQLite o mocks no sustituyen esa prueba.
 
-El PostgreSQL portable oficial de P12 evita modificar servicios globales. Desarrollo, integración y ensayo limpio usan bases propias verificadas, con propietario migrador separado del rol mínimo de ejecución. La instalación limpia reutiliza ese servidor; no acredita reinstalación del motor.
+El PostgreSQL portable oficial del inventario evita modificar servicios globales. Desarrollo, integración y ensayo limpio usan bases propias verificadas, con propietario migrador separado del rol mínimo de ejecución. La instalación limpia reutiliza ese servidor; no acredita reinstalación del motor.
 
 ## Atomicidad, idempotencia y bloqueos
 

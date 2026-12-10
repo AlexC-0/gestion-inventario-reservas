@@ -1,8 +1,8 @@
-# Evidencias de entrega 3
+# Confirmación, compensación y accesos
 
 Fecha: 2026-12-07, Europe/Madrid. Entorno Windows x64, Node 24.13.0, npm 11.6.2 y PostgreSQL 18.7 real. Desarrollo p12_dev; integración p12_test, con las guardas de identidad existentes. Rol de aplicación sin propiedad ni superusuario.
 
-Referencia histórica de partida: 83a23169c6b453cd15c5287bda27f93f034bb650. Raíz y remoto se verificaron mediante Git. No hubo staging, commit, push ni publicación. V1 abierta.
+Referencia histórica de partida: 83a23169c6b453cd15c5287bda27f93f034bb650. Raíz y remoto se verificaron mediante Git. En ese momento la V1 seguía abierta; el cierre posterior está en el [acta](../CLOSURE.md).
 
 ## Migración y conservación
 
@@ -10,7 +10,7 @@ Referencia histórica de partida: 83a23169c6b453cd15c5287bda27f93f034bb650. Raí
 
 Antes/después se comparó JSON de filas ordenadas por clave, seleccionando exactamente las columnas anteriores. Desarrollo conservó 7 productos, 8 movimientos, 3 reservas y 3 sesiones; pruebas, 203 productos, 323 movimientos, 103 reservas y 56 sesiones. También coincidieron usuarios, existencias, operaciones, auditoría, líneas y eventos. Las filas previas de movimientos quedaron MANUAL.
 
-Comando de aplicación y comparación: node --env-file=.env --import tsx .local/migrate-delivery-3.ts. La repetición mediante npm run db:migrate informó cero migraciones nuevas. Los recibos de entregas anteriores y sus fuentes SQL originales permanecen sin cambios.
+Comando de aplicación y comparación: node --env-file=.env --import tsx .local/migrate-delivery-3.ts. La repetición mediante npm run db:migrate informó cero migraciones nuevas. Los recibos de validaciones anteriores y sus fuentes SQL originales permanecen sin cambios.
 
 ## Comandos y resultados
 
@@ -24,7 +24,7 @@ Comando de aplicación y comparación: node --env-file=.env --import tsx .local/
 | npm run verify | Tipos, lint, unitarias, builds y revisión correctos |
 | npm run db:migrate | Repetición sin cambios |
 | npm run db:reconcile | Cero diferencias en p12_dev |
-| npm run app:restart | Proceso propio P12 iniciado y comprobado |
+| npm run app:restart | Proceso propio de inventario iniciado y comprobado |
 | npm audit | Resultado registrado en el recibo |
 
 La suite conserva 33 regresiones de inventario y reservas, adaptando el antiguo 404 de confirmación y eliminando la simulación SQL de CONFIRMED. Añade 13 escenarios de confirmación/compensación y 10 de accesos. No utiliza mocks ni SQLite para acreditar transacciones.
@@ -52,7 +52,7 @@ Los fallos controlados usan triggers exclusivamente en p12_test, retirados en fi
 
 ## Recorridos React y SQL independiente
 
-Se reutilizó únicamente la pestaña P12 existente de la ventana Chrome de proyectos. Windows UI Automation verificó ventana, pestañas, URL localhost:3000 y primer plano. La entrada utilizó ratón Win32, SendInput Unicode, SendKeys y foco accesible comprobado para controles fuera de vista. No se emitieron eventos DOM ni se lanzaron navegadores nuevos.
+Se reutilizó únicamente la pestaña de inventario existente de la ventana Chrome de proyectos. Windows UI Automation verificó ventana, pestañas, URL localhost:3000 y primer plano. La entrada utilizó ratón Win32, SendInput Unicode, SendKeys y foco accesible comprobado para controles fuera de vista. No se emitieron eventos DOM ni se lanzaron navegadores nuevos.
 
 El puente Playwright no pudo reconectarse con garantía de ventana y no se utilizó para acreditar los recorridos. Este límite no se presenta como una ejecución Playwright.
 
@@ -72,4 +72,6 @@ El hash del build identifica el JavaScript servido durante los recorridos; una c
 
 Revisión editorial sobre archivos propios versionados y nuevos, instrucciones, comentarios, interfaz, metadatos y propuestas de commit. La revisión de secretos automatizada se acompaña de lectura contextual. No se reescribe historial remoto ni material externo.
 
-La entrega 4 conserva como pendientes la aceptación final, instalación vacía de la versión actual y demostración de conjunto. No se acredita un despliegue TLS real ni el adaptador CDP opcional. V1 abierta.
+En ese momento quedaban pendientes la aceptación final, la instalación vacía de la versión completa y la demostración de conjunto, acreditadas después en la [guía de instalación y aceptación](INSTALACION_Y_ACEPTACION.md). No se acredita un despliegue TLS real ni el adaptador CDP opcional. Estado histórico anterior al [cierre](../CLOSURE.md).
+
+Esta guía conserva resultados históricos. Su recibo JSON original mantiene bytes, nombres internos y referencias al commit de validación; las rutas anteriores se pueden consultar en ese commit. Las verificaciones posteriores se registran en [estado](../STATUS.md).

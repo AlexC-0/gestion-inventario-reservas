@@ -14,7 +14,7 @@ Las transacciones comparten un cliente; las claves idempotentes evitan repetir u
 
 ## Evidencia y límites
 
-16 pruebas unitarias y 56 PostgreSQL, incluida contención observada, fallos controlados y revocación durante esperas. Instalación funcional con dependencias limpias, base vacía, proceso real, repetición y reinicio. Demostración React con SQL independiente y comparación exacta de artefactos.
+El cierre del 7 de diciembre de 2026 acredita 16 pruebas unitarias y 56 PostgreSQL, incluida contención observada, fallos controlados y revocación durante esperas. Instalación funcional con dependencias limpias, base vacía, proceso real, repetición y reinicio. Demostración React con SQL independiente y comparación exacta de artefactos.
 
 El entorno es local Windows y PostgreSQL portable propio. La validación no acredita producción, carga empresarial, operación de infraestructura pública ni experiencia laboral. El método de interfaz y los límites opcionales de navegador/TLS se detallan en [aceptación](ACCEPTANCE.md).
 
@@ -45,4 +45,4 @@ Posibles puntos de CV, si se pueden defender técnicamente:
 9. ¿Qué prueba una instalación vacía en el clúster existente? Preparación de aplicación y base; no reinstalación del servidor.
 10. ¿Por qué pueden diferir hashes al compilar SQL multilínea? Los saltos del literal pueden conservar CRLF; la comparación debe declarar sus bytes y normalización.
 
-La demostración y los comandos están en [README](../README.md); los resultados y recibos, en [STATUS](STATUS.md). No se publica ni se modifica ningún perfil externo.
+La demostración y los comandos están en [README](../README.md); los resultados y recibos, en [STATUS](STATUS.md). La ficha no acredita publicación ni cambios en perfiles externos.

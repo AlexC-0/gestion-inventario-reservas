@@ -13,7 +13,7 @@ if(marker.project!=='P12'||resolve(marker.data)!==data||resolve(marker.root)!==r
 inspectUrl(required('CLEAN_MIGRATION_DATABASE_URL'),'p12_clean');
 const admin=new pg.Client({host:'127.0.0.1',port:55432,user:'p12_bootstrap',password:required('P12_BOOTSTRAP_PASSWORD'),database:'postgres'});
 const original=new pg.Client({connectionString:required('CLEAN_MIGRATION_DATABASE_URL')});
-const folder=resolve('.local/evidence/delivery-4/archive/'+requested);
+const folder=resolve('.local/evidence/installation/archive/'+requested);
 const sha=(bytes:Buffer|string)=>createHash('sha256').update(bytes).digest('hex');
 async function snapshot(client:pg.Client){
  const result:Record<string,{count:number;sha256:string}>={};
@@ -29,7 +29,7 @@ let originalClosed=false;
 await admin.connect();await original.connect();
 try{
  const server=(await admin.query("SELECT current_user,inet_server_port() AS port,current_setting('data_directory') AS data")).rows[0];
- if(server.current_user!=='p12_bootstrap'||server.port!==55432||resolve(server.data)!==data)throw new Error('Servidor ajeno al clúster P12');
+ if(server.current_user!=='p12_bootstrap'||server.port!==55432||resolve(server.data)!==data)throw new Error('Servidor ajeno al clúster de inventario');
  const database=(await admin.query("SELECT oid,pg_get_userbyid(datdba) AS owner FROM pg_database WHERE datname='p12_clean'")).rows[0];
  if(!database||database.owner!=='p12_migrator')throw new Error('Propietario de p12_clean incorrecto');
  const identity=(await original.query('SELECT current_database() AS database,project,database_name,purpose FROM p12.resource_identity')).rows;

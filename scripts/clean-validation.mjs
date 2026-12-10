@@ -1,4 +1,5 @@
 import {TextDecoder} from 'node:util';
+import {existsSync} from 'node:fs';
 import {execFileSync,spawn} from 'node:child_process';
 import {mkdir,readFile,writeFile,access,lstat} from 'node:fs/promises';
 import {resolve,relative,join,isAbsolute} from 'node:path';
@@ -7,7 +8,7 @@ const root=resolve('.'),id=new Date().toISOString().replace(/[-:.TZ]/g,'');
 const target=resolve('.local/validation/'+id+'/candidate'),parent=resolve('.local/validation');
 if(!target.startsWith(parent+'/')&&!target.startsWith(parent+'\\'))throw new Error('Copia fuera del área de validación');
 try{await access(target);throw new Error('La copia ya existe');}catch(e){if(e.code!=='ENOENT')throw e;}
-const files=execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean).sort();
+const files=[...new Set(execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(name=>name&&existsSync(resolve(root,name))))].sort();
 const manifest=[];
 await mkdir(target,{recursive:true});
 for(const name of files){
@@ -32,8 +33,8 @@ console.log('Copia completa del candidato: '+files.length+' archivos propios; si
 await run([npmCli,'ci','--no-fund','--no-audit']);
 await run([npmCli,'run','build'],{NODE_ENV:'production'});
 await run(['--import','tsx','scripts/clean-install.ts']);
-const result=JSON.parse(await readFile(join(target,'.local/evidence/delivery-4/clean-install.json'),'utf8'));
-await mkdir('.local/evidence/delivery-4',{recursive:true});
-await writeFile('.local/evidence/delivery-4/clean-install.json',JSON.stringify(result,null,2)+'\n');
-await writeFile('.local/evidence/delivery-4/clean-candidate.json',JSON.stringify({root:target,files:manifest,normalization:'CRLF to LF only; BOM and other bytes preserved',dependenciesCopied:false,buildsCopied:false,privateConfigCopied:false,npmCi:true,build:true,cleanInstall:true},null,2)+'\n');
+const result=JSON.parse(await readFile(join(target,'.local/evidence/installation/clean-install.json'),'utf8'));
+await mkdir('.local/evidence/installation',{recursive:true});
+await writeFile('.local/evidence/installation/clean-install.json',JSON.stringify(result,null,2)+'\n');
+await writeFile('.local/evidence/installation/clean-candidate.json',JSON.stringify({root:target,files:manifest,normalization:'CRLF to LF only; BOM and other bytes preserved',dependenciesCopied:false,buildsCopied:false,privateConfigCopied:false,npmCi:true,build:true,cleanInstall:true},null,2)+'\n');
 console.log('Dependencias nuevas, compilación LF e instalación funcional comprobadas; copia y base conservadas.');

@@ -6,7 +6,7 @@ import { inspectUrl } from './migration.js';
 const raw=required('MIGRATION_DATABASE_URL');inspectUrl(raw,'p12_dev');
 const run=process.argv.find(arg=>arg.startsWith('--run='))?.slice(6);
 if(run&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(run))throw new Error('Identificador de observación inválido');
-const folder='.local/evidence/delivery-4'+(run?'/demos/'+run:''),release=folder+'/loading-release';
+const folder='.local/evidence/demonstration'+(run?'/demos/'+run:''),release=folder+'/loading-release';
 try{await access(release);throw new Error('El marcador ya existe; se conserva el ensayo anterior.');}catch(error){if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;}
 const pool=createPool(raw,'p12-demo-loading'),client=await pool.connect();
 const started=new Date().toISOString();

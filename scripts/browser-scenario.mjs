@@ -30,7 +30,7 @@ export default async function run(page,expect){
   await expect(page.getByLabel('Disponibles',{exact:true})).toHaveText('7');
   await expect(page.getByRole('cell',{name:'Entrada Entrada de demostración'})).toBeVisible();
   await expect(page.getByRole('cell',{name:'Salida Salida de demostración'})).toBeVisible();
-  // El navegador conserva sesión; solo se reinicia el proceso API P12 registrado.
+  // El navegador conserva sesión; solo se reinicia el proceso API de inventario registrado.
   execFileSync(process.execPath,[resolve(root,'scripts/server-control.mjs'),'restart'],{cwd:root,windowsHide:true,stdio:'pipe'});
   await page.reload();
   await expect(page.getByRole('heading',{name:'Catálogo de productos'})).toBeVisible();

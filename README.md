@@ -1,14 +1,14 @@
-# Gestión de inventario y reservas
+# Gestión de inventario y reservas de existencias
 
-Inventario P12 para un único equipo, con datos ficticios. React permite mantener catálogo, registrar entradas/salidas, reservar varias líneas, confirmar o cancelar reservas, compensar movimientos y administrar accesos. PostgreSQL conserva el libro y las auditorías.
+Inventario y reservas para un único equipo, con datos ficticios. React permite mantener catálogo, registrar entradas/salidas, reservar varias líneas, confirmar o cancelar reservas, compensar movimientos y administrar accesos. PostgreSQL conserva el libro y las auditorías.
 
 **Estado:** V1 cerrada técnicamente el 7 de diciembre de 2026 sobre el commit a0d3002e8008fcff9db438e333f463586e932b3d. La [matriz A1–A9](docs/ACCEPTANCE.md) está satisfecha en el entorno local documentado, sin pendientes bloqueantes. [Acta de cierre](docs/CLOSURE.md). Las ampliaciones requieren una decisión independiente.
 
 ## Entorno
 
-Windows x64, Node 24.13.0 LTS, npm 11.6.2 y PostgreSQL 18.7 portable oficial. Fastify 5.12.8, pg 8.23.1, node-pg-migrate 9.0.1, React 19.3.1, Vite 8.4.1 y TypeScript 6.0.3. Versiones exactas y un único package-lock.json; entrega 4 no cambia dependencias.
+Windows x64, Node 24.13.0 LTS, npm 11.6.2 y PostgreSQL 18.7 portable oficial. Fastify 5.12.8, pg 8.23.1, node-pg-migrate 9.0.1, React 19.3.1, Vite 8.4.1 y TypeScript 6.0.3. Versiones exactas y un único package-lock.json; esta revisión conserva las dependencias.
 
-PostgreSQL es un proceso exclusivo de P12 en 127.0.0.1:55432. Binarios, datos, secretos y registros permanecen en .local y .env, ignorados por Git. No exige un servicio de Windows ni modificar WSL.
+PostgreSQL es un proceso exclusivo de inventario en 127.0.0.1:55432. Binarios, datos, secretos y registros permanecen en .local y .env, ignorados por Git. No exige un servicio de Windows ni modificar WSL.
 
 ## Instalación nueva
 
@@ -106,11 +106,11 @@ npm run db:reconcile
 npm audit
 ~~~
 
-verify ejecuta tipos, lint, 16 unitarias, builds y revisión automatizada. Integración ejecuta 56 pruebas con PostgreSQL real en p12_test verificada: 33 de regresión adaptadas y 23 de entrega 3. No trunca ni limpia bases inferidas.
+El cierre histórico acredita 16 unitarias y 56 pruebas PostgreSQL (33 de inventario/reservas y 23 de confirmación, compensación y accesos). Los recuentos de la revisión actual se registran por separado en [estado](docs/STATUS.md). verify ejecuta tipos, lint, unitarias, builds y revisión automatizada; integración exige p12_test verificada. No trunca ni limpia bases inferidas.
 
 La conciliación de la aplicación y del comando compara libro, reservas activas, saldos y trazas en una instantánea REPEATABLE READ READ ONLY. No corrige datos; el comando falla ante diferencias.
 
-La demostración completa de V1 se ejecutó desde React con automatización nativa de Windows en la pestaña P12 existente, con SQL independiente. Incluye creación A/B, entradas, reserva, confirmación, cancelación, compensación y revocación; también carga, vacío, error y recuperación tras fallo de red. [Demostración y aceptación](docs/ACCEPTANCE.md), [evidencia de entrega 4](docs/evidencias/ENTREGA_4.md). No se atribuye esta ejecución a Playwright ni a eventos DOM.
+La demostración completa de V1 se ejecutó desde React con automatización nativa de Windows en la pestaña de inventario existente, con SQL independiente. Incluye creación A/B, entradas, reserva, confirmación, cancelación, compensación y revocación; también carga, vacío, error y recuperación tras fallo de red. [Demostración y aceptación](docs/ACCEPTANCE.md), [evidencia de instalación y aceptación](docs/evidencias/INSTALACION_Y_ACEPTACION.md). No se atribuye esta ejecución a Playwright ni a eventos DOM.
 
 npm run test:install verifica la versión actual mediante copia completa del candidato, npm ci, build, base vacía y proceso API/React real. Consulta el procedimiento siguiente. Los adaptadores CDP opcionales test:web y test:web:reservations requieren un endpoint local ya existente y no se ejecutaron; nunca lanzan navegador.
 
@@ -118,7 +118,7 @@ npm run test:install verifica la versión actual mediante copia completa del can
 
 apps/api contiene servicios transaccionales y migraciones; apps/web, pantallas y recuperación de intenciones; sql/reconcile.sql, conciliación; tests, reglas y pruebas HTTP/PostgreSQL; scripts, herramientas locales.
 
-Consulta [reglas V1](docs/PROJECT_BRIEF.md), [decisiones y explicación práctica](docs/DECISIONS.md) y [estado](docs/STATUS.md). Las evidencias de entregas [1](docs/evidencias/ENTREGA_1.md) y [2](docs/evidencias/ENTREGA_2.md) se conservan sin reescribir.
+Consulta [reglas V1](docs/PROJECT_BRIEF.md), [decisiones y explicación práctica](docs/DECISIONS.md) y [estado](docs/STATUS.md). Las guías de [inventario](docs/evidencias/INVENTARIO.md) y [reservas](docs/evidencias/RESERVAS.md) conservan sus resultados históricos y enlazan los recibos originales.
 
 ## Repetir la instalación limpia
 
@@ -132,7 +132,7 @@ npm run db:clean:archive -- "--archive=$p12ArchiveName"
 npm run test:install
 ~~~
 
-El archivador exige identidad P12, servidor y propietario esperados, ausencia de otras conexiones y nombre explícito. Genera un dump privado con hash y catálogo legible, conserva la base anterior con su OID y contenido y crea p12_clean nueva. Rechaza archivos existentes; no termina sesiones ajenas ni borra bases.
+El archivador exige identidad de inventario, servidor y propietario esperados, ausencia de otras conexiones y nombre explícito. Genera un dump privado con hash y catálogo legible, conserva la base anterior con su OID y contenido y crea p12_clean nueva. Rechaza archivos existentes; no termina sesiones ajenas ni borra bases.
 
 La copia limpia está en .local/validation; incluye archivos propios actuales y nuevos sin publicar, sin node_modules, builds o configuración privada. Normaliza únicamente CRLF→LF y conserva BOM. Genera nuevas contraseñas ficticias en memoria. Tras npm ci y build de producción, ensaya login, inventario, reserva confirmada, conciliación, repetición íntegra del seed y persistencia tras reinicio. El proceso de validación termina al finalizar; base y copia se conservan.
 
@@ -144,6 +144,16 @@ Esto acredita instalación de aplicación y base sobre el PostgreSQL existente, 
 
 scripts/browser-native.ps1 -Action List identifica la ventana candidata; las acciones exigen -WindowHandle explícito y verifican pestaña, URL y primer plano. La selección de rol/dirección se comprueba antes de enviar. Solo se cierran pestañas auxiliares propias cuya función terminó; se conservan las del proyecto necesarias y las del usuario.
 
-La [ficha técnica](docs/TECHNICAL_PROFILE.md) contiene descripción para portfolio, límites y preguntas para defender el proyecto. No se publican materiales ni perfiles.
+La [ficha técnica](docs/TECHNICAL_PROFILE.md) contiene descripción para portfolio, límites y preguntas para defender el proyecto. La ficha no acredita publicación ni cambios en perfiles externos.
 
-El recibo de entrega 4 vinculado al cierre se conserva como evidencia histórica. scripts/record-acceptance.mjs es su generador; no se vuelve a ejecutar para registrar actualizaciones documentales del cierre.
+El recibo original vinculado al cierre se conserva como evidencia histórica. scripts/record-acceptance.mjs es su generador; no se vuelve a ejecutar para registrar actualizaciones documentales del cierre.
+
+## Identidad pública y compatibilidad
+
+La interfaz, la pestaña, la sonda GET /api/health y el arranque usan «Inventario y reservas». La sonda sigue consultando PostgreSQL y responde status=ok; sus consumidores locales comprueban HTTP satisfactorio, sin comparar el antiguo texto project. El marcador persistido resource_identity.project='P12', el esquema/roles, p12_session y p12.pending.* conservan sus contratos. Los nombres de workspaces y variables locales son identificadores técnicos compatibles.
+
+Las instalaciones nuevas crean ALM-CUADERNO-001 y ALM-CAJA-001. Si existen P12-DEMO-001 o P12-DEMO-002, el seed usa esos productos y sus claves seed:v1:<sku>, sin renombrar, sobrescribir datos del usuario ni duplicar entradas. Las repeticiones conservan el catálogo y su actividad.
+
+El controlador nativo admite el título antiguo solo para recargar la pestaña existente durante la transición. Mantiene los anclajes «Definición P12 Inventario» y «Your Repositories», la URL localhost:3000 y la comprobación de primer plano. El puente debe verificarse por separado antes de cualquier llamada Playwright; enfocar una ventana no acredita su vínculo.
+
+Los recibos JSON originales conservan sus bytes y rutas históricas. Las guías narrativas tienen nombres del dominio; las rutas antiguas incluidas en recibos se consultan en el commit allí identificado. Las nuevas verificaciones de integración e instalación usan .local/evidence/integration y .local/evidence/installation, sin sobrescribir los registros del cierre.

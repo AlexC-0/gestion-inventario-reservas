@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { readFile,mkdir,writeFile } from 'node:fs/promises';
 import { beforeAll,afterAll,describe,it,expect } from 'vitest';
-import { makeDelivery3Harness,type Delivery3Harness } from './delivery3-fixtures.js';
+import { makeInventoryHarness,type InventoryHarness } from './inventory-fixtures.js';
 import { reconcile,assertReconciled } from '../../apps/api/src/reconciliation.js';
-describe('Entrega 3: confirmación y compensación en PostgreSQL',()=>{
- let h:Delivery3Harness;
+describe('confirmación y compensación en PostgreSQL',()=>{
+ let h:InventoryHarness;
  const evidence:Record<string,unknown>={};
- beforeAll(async()=>{h=await makeDelivery3Harness('inventory');});
- afterAll(async()=>{await mkdir('.local/evidence/delivery-4',{recursive:true});await writeFile('.local/evidence/delivery-4/inventory-new.json',JSON.stringify(evidence,null,2));await h.close();});
- const reason={reason:'Transición ficticia entrega 3'};
+ beforeAll(async()=>{h=await makeInventoryHarness('inventory');});
+ afterAll(async()=>{await mkdir('.local/evidence/integration',{recursive:true});await writeFile('.local/evidence/integration/inventory-new.json',JSON.stringify(evidence,null,2));await h.close();});
+ const reason={reason:'Transición ficticia de almacén'};
  const confirm=(id:string,key=randomUUID(),actor=h.sales)=>h.request('POST','/api/reservations/'+id+'/confirm',reason,actor,key);
  const cancel=(id:string)=>h.request('POST','/api/reservations/'+id+'/cancel',reason);
  const comp=(id:string,key=randomUUID(),actor=h.operations)=>h.request('POST','/api/movements/'+id+'/compensate',reason,actor,key);

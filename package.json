@@ -3,7 +3,7 @@
     "version":  "0.1.0",
     "private":  true,
     "type":  "module",
-    "description":  "P12: inventario operativo con movimientos trazables y reservas de existencias.",
+    "description":  "Inventario y reservas de existencias con movimientos trazables.",
     "engines":  {
                     "node":  "\u003e=24.13.0 \u003c25",
                     "npm":  "\u003e=11 \u003c12"
