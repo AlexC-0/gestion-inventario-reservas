@@ -38,7 +38,19 @@
                     "app:stop":  "node scripts/server-control.mjs stop",
                     "demo:reservations":  "node --env-file=.env --import tsx scripts/prepare-reservation-web.ts",
                     "test:web:reservations":  "node --env-file=.env scripts/web-test.mjs --reservations",
-                    "db:clean:archive":  "node --env-file=.env --import tsx scripts/archive-clean.ts"
+                    "db:clean:archive":  "node --env-file=.env --import tsx scripts/archive-clean.ts",
+                    "demo:configure": "node --import tsx scripts/visitors/configure.ts",
+                    "demo:bootstrap": "node --import tsx scripts/visitors/manage.ts bootstrap demo",
+                    "demo:migrate": "node --import tsx scripts/visitors/manage.ts migrate demo",
+                    "demo:seed": "node --import tsx scripts/visitors/manage.ts seed demo",
+                    "demo:check": "node --import tsx scripts/visitors/manage.ts check demo",
+                    "demo:restore": "node --import tsx scripts/visitors/manage.ts restore demo",
+                    "demo:start": "node apps/api/dist/visitors/server.js",
+                    "demo:background": "node scripts/server-control.mjs start-demo",
+                    "demo:stop": "node scripts/server-control.mjs stop-demo",
+                    "demo:test:prepare": "node --import tsx scripts/visitors/manage.ts prepare trial",
+                    "demo:test:check": "node --import tsx scripts/visitors/manage.ts check trial",
+                    "test:demo": "vitest run --config vitest.visitors.config.ts"
                 },
     "devDependencies":  {
                             "@eslint/js":  "10.0.1",

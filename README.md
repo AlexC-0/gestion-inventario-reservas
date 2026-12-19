@@ -4,6 +4,12 @@ Inventario y reservas para un único equipo, con datos ficticios. React permite 
 
 **Estado:** V1 cerrada técnicamente el 7 de diciembre de 2026 sobre el commit a0d3002e8008fcff9db438e333f463586e932b3d. La [matriz A1–A9](docs/ACCEPTANCE.md) está satisfecha en el entorno local documentado, sin pendientes bloqueantes. [Acta de cierre](docs/CLOSURE.md). Las ampliaciones requieren una decisión independiente.
 
+## Demostración para visitantes
+
+En [la demostración local](http://127.0.0.1:3100) se puede explorar el almacén sin credenciales, reservar varias referencias y comprobar qué ocurre al confirmar o cancelar. Cada visita cuenta con un catálogo ficticio independiente. Hay dos plazas y cada sesión dura 30 minutos por defecto.
+
+La aplicación ordinaria mantiene el acceso de equipo en el puerto 3000. La demostración está desactivada por defecto y tiene su propio arranque. Consulta la [preparación, ejecución y verificación](docs/DEMONSTRATION.md).
+
 ## Entorno
 
 Windows x64, Node 24.13.0 LTS, npm 11.6.2 y PostgreSQL 18.7 portable oficial. Fastify 5.12.8, pg 8.23.1, node-pg-migrate 9.0.1, React 19.3.1, Vite 8.4.1 y TypeScript 6.0.3. Versiones exactas y un único package-lock.json; esta revisión conserva las dependencias.
@@ -110,9 +116,9 @@ El cierre histórico acredita 16 unitarias y 56 pruebas PostgreSQL (33 de invent
 
 La conciliación de la aplicación y del comando compara libro, reservas activas, saldos y trazas en una instantánea REPEATABLE READ READ ONLY. No corrige datos; el comando falla ante diferencias.
 
-La demostración completa de V1 se ejecutó desde React con automatización nativa de Windows en la pestaña de inventario existente, con SQL independiente. Incluye creación A/B, entradas, reserva, confirmación, cancelación, compensación y revocación; también carga, vacío, error y recuperación tras fallo de red. [Demostración y aceptación](docs/ACCEPTANCE.md), [evidencia de instalación y aceptación](docs/evidencias/INSTALACION_Y_ACEPTACION.md). No se atribuye esta ejecución a Playwright ni a eventos DOM.
+La demostración completa de la V1 se verificó en React con entrada nativa y contraste SQL independiente. Incluye creación A/B, entradas, reserva, confirmación, cancelación, compensación y revocación; también carga, vacío, error y recuperación tras fallo de red. [Demostración y aceptación](docs/ACCEPTANCE.md), [evidencia de instalación y aceptación](docs/evidencias/INSTALACION_Y_ACEPTACION.md).
 
-npm run test:install verifica la versión actual mediante copia completa del candidato, npm ci, build, base vacía y proceso API/React real. Consulta el procedimiento siguiente. Los adaptadores CDP opcionales test:web y test:web:reservations requieren un endpoint local ya existente y no se ejecutaron; nunca lanzan navegador.
+npm run test:install verifica la versión actual mediante copia completa del candidato, npm ci, build, base vacía y proceso API/React real. Consulta el procedimiento siguiente. Las comprobaciones opcionales test:web y test:web:reservations requieren una conexión local previamente verificada y no se ejecutaron.
 
 ## Estructura y documentación
 
@@ -136,13 +142,13 @@ El archivador exige identidad de inventario, servidor y propietario esperados, a
 
 La copia limpia está en .local/validation; incluye archivos propios actuales y nuevos sin publicar, sin node_modules, builds o configuración privada. Normaliza únicamente CRLF→LF y conserva BOM. Genera nuevas contraseñas ficticias en memoria. Tras npm ci y build de producción, ensaya login, inventario, reserva confirmada, conciliación, repetición íntegra del seed y persistencia tras reinicio. El proceso de validación termina al finalizar; base y copia se conservan.
 
-Esto acredita instalación de aplicación y base sobre el PostgreSQL existente, no reinstalación del servidor. El dump se verificó por catálogo/hash, sin restauración ensayada. No se acredita un despliegue TLS público y no se requiere el adaptador CDP opcional para esta V1 local.
+Esto acredita instalación de aplicación y base sobre el PostgreSQL existente, no reinstalación del servidor. El dump se verificó por catálogo/hash, sin restauración ensayada. No se acredita un despliegue TLS público.
 
 ## Demostración y materiales
 
 [ACCEPTANCE.md](docs/ACCEPTANCE.md) describe el recorrido de tres roles y sus fases SQL. scripts/demo-proof.ts prepare --run=un-identificador-nuevo crea un manifest separado sin escribir inventario. Usa el mismo --run en todas sus fases; la creación exclusiva evita sobrescribir demostraciones.
 
-scripts/browser-native.ps1 -Action List identifica la ventana candidata; las acciones exigen -WindowHandle explícito y verifican pestaña, URL y primer plano. La selección de rol/dirección se comprueba antes de enviar. Solo se cierran pestañas auxiliares propias cuya función terminó; se conservan las del proyecto necesarias y las del usuario.
+La verificación de interfaz requiere una ventana autorizada, la pestaña de inventario existente, la URL local y el foco de entrada. Los controles de rol y dirección deben reflejar la opción elegida antes del envío.
 
 La [ficha técnica](docs/TECHNICAL_PROFILE.md) contiene descripción para portfolio, límites y preguntas para defender el proyecto. La ficha no acredita publicación ni cambios en perfiles externos.
 
@@ -154,6 +160,6 @@ La interfaz, la pestaña, la sonda GET /api/health y el arranque usan «Inventar
 
 Las instalaciones nuevas crean ALM-CUADERNO-001 y ALM-CAJA-001. Si existen P12-DEMO-001 o P12-DEMO-002, el seed usa esos productos y sus claves seed:v1:<sku>, sin renombrar, sobrescribir datos del usuario ni duplicar entradas. Las repeticiones conservan el catálogo y su actividad.
 
-El controlador nativo admite el título antiguo solo para recargar la pestaña existente durante la transición. Mantiene los anclajes «Definición P12 Inventario» y «Your Repositories», la URL localhost:3000 y la comprobación de primer plano. El puente debe verificarse por separado antes de cualquier llamada Playwright; enfocar una ventana no acredita su vínculo.
+Los criterios de identificación de la ventana y de verificación del vínculo están en [las reglas operativas](AGENTS.md).
 
 Los recibos JSON originales conservan sus bytes y rutas históricas. Las guías narrativas tienen nombres del dominio; las rutas antiguas incluidas en recibos se consultan en el commit allí identificado. Las nuevas verificaciones de integración e instalación usan .local/evidence/integration y .local/evidence/installation, sin sobrescribir los registros del cierre.

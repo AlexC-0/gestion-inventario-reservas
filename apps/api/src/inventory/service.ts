@@ -2,14 +2,14 @@ import { requireCurrentActor } from '../auth/current-actor.js';
 import { claimOperation,completeOperation } from '../operations.js';
 import { randomUUID } from 'node:crypto';
 import type { Pool,PoolClient } from 'pg';
-import { transaction } from '../db.js';
+import { transaction, type Database } from '../db.js';
 import { AppError } from '../errors.js';
 import { movementFingerprint, nextPhysical, normalizeSku, type MovementInput } from './rules.js';
 export interface Product {
   id:string; sku:string; name:string; active:boolean; physical:number; reserved:number; available:number;
 }
 export const productSelect='SELECT p.id,p.sku,p.name,p.active,s.physical::int,s.reserved::int,(s.physical-s.reserved)::int AS available FROM p12.products p JOIN p12.stock s ON s.product_id=p.id';
-export async function getProduct(pool:Pool,id:string):Promise<Product> {
+export async function getProduct(pool:Database,id:string):Promise<Product> {
   const {rows}=await pool.query(productSelect+' WHERE p.id=$1',[id]);
   if(!rows[0]) throw new AppError(404,'PRODUCT_NOT_FOUND','El producto no existe.');
   return rows[0] as Product;
@@ -28,7 +28,7 @@ async function insertProduct(client:PoolClient,actorId:string,id:string,sku:stri
   await client.query('INSERT INTO p12.catalog_audit(id,product_id,actor_id,after_data,reason) VALUES($1,$2,$3,$4,$5)',
     [randomUUID(),id,actorId,JSON.stringify({sku,name:input.name,active:true}),input.reason]);
 }
-export async function createProductWithInitialMovement(pool:Pool,actorId:string,input:{sku:string;name:string;reason:string},key:string,movement:MovementInput) {
+export async function createProductWithInitialMovement(pool:Database,actorId:string,input:{sku:string;name:string;reason:string},key:string,movement:MovementInput) {
   const sku=normalizeSku(input.sku),id=randomUUID();
   return transaction(pool,client=>recordMovementOnClient(client,actorId,id,key,movement,undefined,async()=>{
     await requireCurrentActor(client,actorId,['OPERATIONS','ADMIN'],undefined,true);

@@ -1,0 +1,80 @@
+.visitor-login .login-card {width:540px}
+.visitor-login .eyebrow,.visit .eyebrow {color:#496450}
+.visitor-login .muted,.visitor-login .footnote,.visit .muted,.visit .table-note,.visit td small,.visit th,.visit .balance small {color:#53695c}
+.visitor-login h1 {font-size:clamp(34px,4vw,46px);line-height:1.12;letter-spacing:-1.3px}
+.visitor-login .footnote {text-align:center}
+.visitor-login button {padding:14px}
+.example {width:460px;padding:48px;text-align:left}
+.example-tag {font-size:12px;letter-spacing:1.5px;color:#c6dbb0;font-weight:600}
+.example h2 {margin-top:8px;font-size:26px;color:#fff}
+.example p {font-size:15px;margin-top:28px;max-width:32ch;color:#d4e5d7}
+.units {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:32px 0}
+.units span {aspect-ratio:1.25;border-radius:4px;background:#cbe1a6;position:relative}
+.units span:nth-child(-n+3) {background:#f4c77c}
+.units span::before {content:"";position:absolute;inset:0 40% 60%;background:#153e362e}
+.example-counts {display:flex;justify-content:space-between;font-size:13px;color:#f6faf3}
+.example-counts b {display:block;font-size:32px;font-weight:600}
+.example-counts span:nth-child(2) b {color:#f4c77c}
+.example-counts span:last-child b {color:#cbe1a6}
+.visit-controls {display:flex;align-items:center;width:100%;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#436052}
+.visit-controls small {display:block;font-size:12px}
+.visit-controls .actions {gap:8px}
+.visit-confirm {border-radius:12px;max-width:min(420px,92vw);color:#233c34;border:1px solid #dfe5dc;padding:28px}
+.visit-confirm::backdrop {background:#153e3670}
+.quick-guide {background:#e8f1e4;padding:16px 20px;margin-bottom:22px;border-radius:9px;font-size:14px}
+.quick-guide summary {color:#215a49;cursor:pointer;font-weight:600}
+.quick-guide li {margin-bottom:6px}
+.visit :focus-visible,.visitor-login :focus-visible,.visit-confirm :focus-visible {outline:3px solid #ad6d10;outline-offset:2px}
+.visit .table-scroll:focus-visible {outline-offset:-3px}
+.visit :is(fieldset,select,.reserve-line,.reserve-line label,.detail-grid>.panel,.balance) {min-width:0}
+.visit .reserve-line select {text-overflow:ellipsis}
+.visit .shortage {color:#92331c}
+.visit .content,.visit .panel {overflow-wrap:anywhere}
+.visit .sidebar .nav-item {min-height:44px}
+.visit .nav-item[aria-current] {background:#dceacb;color:#153e36}
+.visit .pagination {flex-wrap:wrap}
+.visit .table-note {font-size:13px}
+@media (max-width:1000px) {
+  .example {width:42%;padding:30px}
+  .visit .page-heading {flex-wrap:wrap}
+  .visit .reserve-line {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .visit .balance {padding:16px}
+}
+@media (max-width:850px) {
+  .visit .catalog table,.visit .catalog tbody {display:block}
+  .visit .catalog thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .visit .catalog tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px 4px;padding:14px 0;border-top:1px solid #dfe5dc}
+  .visit .catalog td {border:0;padding:2px}
+  .visit .catalog td:first-child {grid-column:span 2}
+  .visit .catalog td:nth-child(2) {text-align:right}
+  .visit .catalog td[data-label] {font-size:18px}
+  .visit .catalog td[data-label]::before {content:attr(data-label);font-size:11px;display:block;color:#53695c}
+  .visit .catalog td:last-child {grid-column:1/-1}
+  .visit .catalog .text-button {padding:9px 4px}
+}
+@media (max-width:700px) {
+  .visitor-login .login-card {width:100%;padding:28px;min-height:100svh}
+  .visit .sidebar {flex-wrap:wrap;padding:12px 16px}
+  .visit .sidebar .brand {margin-right:auto}
+  .visit-controls small {display:inline;margin-left:6px}
+  .visit-controls .actions {width:100%}
+  .visit-controls button {flex-grow:1;min-height:42px}
+  .visit .topbar {padding:14px 16px}
+  .visit .reserve-line {grid-template-columns:1fr}
+  .visit .balance {padding:14px 8px}
+  .visit .balance span {font-size:11px}
+  .visit .balance small {font-size:11px}
+  .visit .panel-heading,.visit .actions {gap:8px}
+  .visit button {min-height:40px}
+  .visit input,.visit select,.visit textarea {font-size:16px}
+  .visit .table-scroll td,.visit .table-scroll th {padding:10px 6px}
+  .visit .table-scroll:not(.catalog .table-scroll) table {min-width:480px}
+}
+@media (max-width:390px) {
+  .visit .balances {grid-template-columns:1fr;margin-bottom:18px}
+  .visit .balance {display:grid;grid-template-columns:1fr auto;margin-bottom:0;padding:12px}
+  .visit .balance strong {grid-area:1/2/3/3;margin:0}
+  .visit .balance span {font-size:13px}
+  .visit .sidebar .brand {width:100%}
+  .visit .sidebar .nav-item {flex:1}
+}

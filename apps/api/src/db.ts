@@ -4,7 +4,10 @@ export function createPool(connectionString: string, applicationName = 'p12-api'
   return new pg.Pool({ connectionString, max: 16, application_name: applicationName, connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 10000, statement_timeout: 15000 });
 }
-export async function transaction<T>(pool: Pool, action: (client: PoolClient) => Promise<T>): Promise<T> {
+// Una visita ya tiene una transacción abierta que mantiene el bloqueo de su sesión.
+export type Database = Pool | PoolClient;
+export async function transaction<T>(pool: Database, action: (client: PoolClient) => Promise<T>): Promise<T> {
+  if ('release' in pool) return action(pool);
   for (let attempt=0; ; attempt++) {
     const client = await pool.connect();
     try {

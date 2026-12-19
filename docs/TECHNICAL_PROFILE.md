@@ -20,17 +20,13 @@ El entorno es local Windows y PostgreSQL portable propio. La validación no acre
 
 ## Competencias observables
 
-El código y las evidencias permiten examinar diseño de API, transacciones, autorización, modelado relacional, restricciones, concurrencia, pruebas de fallos, recuperación de intenciones y documentación reproducible. La existencia del proyecto no demuestra por sí sola dominio individual: estas competencias deben poder explicarse y reproducirse.
+El código y las evidencias permiten examinar diseño de API, transacciones, autorización, modelado relacional, restricciones, concurrencia, pruebas de fallos, recuperación de intenciones y documentación reproducible. Los escenarios pueden reproducirse con datos ficticios.
 
 ## Descripción para portfolio
 
 Aplicación local de inventario y reservas con React, TypeScript y PostgreSQL. Evita sobreventa mediante transacciones y bloqueos ordenados, conserva correcciones trazables y administra sesiones revocables. Incluye aceptación reproducible, instalación limpia y demostración contrastada con SQL.
 
-Posibles puntos de CV, si se pueden defender técnicamente:
-
-- Proyecto personal: implementación de inventario y reservas con API, interfaz y PostgreSQL.
-- Validación de idempotencia, rollback y concurrencia con pruebas sobre PostgreSQL real.
-- Preparación de una instalación limpia, demostración y matriz de aceptación con evidencias.
+La [demostración de visitantes](DEMONSTRATION.md) ofrece un almacén privado por sesión, con plazas reutilizables, caducidad y reinicio. Su verificación es independiente de la aceptación de la V1.
 
 ## Preguntas para explicar el proyecto
 

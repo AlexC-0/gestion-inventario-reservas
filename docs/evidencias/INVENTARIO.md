@@ -2,7 +2,7 @@
 
 Entorno: Windows x64, Node 24.13.0, npm 11.6.2 y PostgreSQL 18.7. Fecha 2026-12-07, Europe/Madrid. Datos ficticios; no se publican credenciales, cookies o tokens.
 
-El [recibo JSON](entrega-1.json) resume resultados. Los registros completos de integración, instalación, conciliación y captura están en .local/evidence. Se conservan en su entorno local; no son prerrequisitos de ejecución del código.
+El [recibo JSON](entrega-1.json) resume resultados. Los registros completos de integración, instalación y conciliación están en .local/evidence. Se conservan en su entorno local; no son prerrequisitos de ejecución del código.
 
 | Comando o ejecución | Base | Esperado | Observado / conclusión |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ El [recibo JSON](entrega-1.json) resume resultados. Los registros completos de i
 | npm run verify | No usa persistencia para reglas | Tipos, lint, dominio, build y revisión correctos | 12 pruebas y builds de API/web correctos |
 | npm run db:test:prepare; npm run test:integration | p12_test | Permisos, validaciones, reintentos, concurrencia, rollback y seguridad | 14 escenarios correctos; guardas rechazan desarrollo |
 | npm run test:install | p12_clean | Base vacía, migración, seed, arranque y repetición | HTTP y web 200; dos movimientos, 30 físicas antes/después |
-| Playwright conectado y npm run app:restart | p12_dev | React 10−3 y persistencia tras reinicio real | 7/0/7, dos movimientos y sesión persistidos |
+| React y npm run app:restart | p12_dev | React 10−3 y persistencia tras reinicio real | 7/0/7, dos movimientos y sesión persistidos |
 | npm run db:reconcile | p12_dev | Libro igual a existencias; reservado cero | Todos los productos conciliados |
 | npm audit | No aplica | Dependencias sin avisos conocidos | Cero vulnerabilidades en la ejecución registrada |
 
@@ -33,11 +33,11 @@ El timeout de bloqueo produce 503 y tampoco deja clave huérfana. Se comprueban 
 
 ## Navegador
 
-Conexión existente Chromium Extension-Bridge, una sola pestaña conservada. Login de Operaciones, producto ficticio WEB-1796642512114, entrada 10, salida 3, historia y saldos 7/0/7. Se reinicia el proceso API de inventario registrado, se recarga y se consultan de nuevo los mismos datos. También se verifican logout/login y ausencia de controles de escritura para Comercial; los rechazos de servidor se prueban por API directa.
+Acceso de Operaciones, producto ficticio WEB-1796642512114, entrada 10, salida 3, historia y saldos 7/0/7. Se reinicia el proceso API de inventario registrado, se recarga y se consultan de nuevo los mismos datos. También se verifican logout/login y ausencia de controles de escritura para Comercial; los rechazos de servidor se prueban por API directa.
 
-Los formularios se activan con Enter. El puente mantiene document.visibilityState=hidden y el clic normal agota su espera de estabilidad; se usa clic forzado o dispatchEvent para navegación. No se presenta esto como prueba completa del puntero en primer plano. Las condiciones esperan texto, elementos y respuestas; no hay pausas arbitrarias.
+Los formularios respondieron a Enter. La navegación mediante eventos de interfaz con la pestaña en segundo plano no acredita la interacción completa del puntero en primer plano.
 
-Captura privada sin secretos: .local/evidence/browser.png. El adaptador npm run test:web para CDP existente no se ejecutó con este puente. La cookie Secure se ejercitó con configuración HTTPS mediante integración HTTP, sin afirmar un despliegue TLS.
+La comprobación opcional npm run test:web quedó pendiente. La cookie Secure se ejercitó con configuración HTTPS mediante integración HTTP, sin afirmar un despliegue TLS.
 
 ## Revisión editorial
 

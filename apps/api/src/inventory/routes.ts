@@ -2,17 +2,13 @@ import { compensateMovement } from './compensation.js';
 import { idempotencyKey } from '../operations.js';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
-import { requireOperations } from '../auth/session.js';
+import { requireOperations, type Authorized } from '../auth/session.js';
 import { AppError } from '../errors.js';
 import { createProduct, editProduct, getProduct, productSelect, recordMovement } from './service.js';
 import type { MovementInput } from './rules.js';
 const text=(maxLength:number)=>({type:'string',minLength:1,maxLength,pattern:'\\S'});
 const params={type:'object',required:['id'],additionalProperties:false,properties:{id:{type:'string',format:'uuid'}}};
 export function inventoryRoutes(app:FastifyInstance,pool:Pool) {
-  app.get('/api/products',async()=>{
-    return {products:(await pool.query(productSelect+' ORDER BY p.sku')).rows};
-  });
-  app.get<{Params:{id:string}}>('/api/products/:id',{schema:{params}},async request=>getProduct(pool,request.params.id));
   app.post<{Body:{sku:string;name:string;reason:string}}>('/api/products',{schema:{body:{type:'object',additionalProperties:false,required:['sku','name','reason'],
     properties:{sku:text(64),name:text(160),reason:text(500)}}}},async(request,reply)=>{
     requireOperations(request.actor!);
@@ -39,12 +35,20 @@ export function inventoryRoutes(app:FastifyInstance,pool:Pool) {
     const result=await compensateMovement(pool,request.actor!.id,request.params.id,idempotencyKey(request.headers['idempotency-key']),request.body.reason,request.actor!.tokenHash);
     return reply.code(201).header('Idempotency-Replayed',String(result.replayed)).send(result.body);
   });
+}
+
+export function inventoryReadRoutes(app:FastifyInstance,access:Authorized) {
+  app.get('/api/products',request=>access(request,async pool=>({
+    products:(await pool.query(productSelect+' ORDER BY p.sku')).rows,
+  })));
+  app.get<{Params:{id:string}}>('/api/products/:id',{schema:{params}},
+    request=>access(request,pool=>getProduct(pool,request.params.id)));
   app.get<{Params:{id:string};Querystring:{page?:string}}>('/api/products/:id/history',{schema:{params,querystring:{
-    type:'object',additionalProperties:false,properties:{page:{type:'string',pattern:'^[1-9][0-9]{0,5}$'}}}}},async request=>{
+    type:'object',additionalProperties:false,properties:{page:{type:'string',pattern:'^[1-9][0-9]{0,5}$'}}}}},request=>access(request,async pool=>{
     await getProduct(pool,request.params.id);
     const page=Number(request.query.page??1), pageSize=20;
     const {rows}=await pool.query('SELECT m.id,m.type,m.quantity,m.delta,m.reason,m.created_at AS "createdAt",u.display_name AS actor,m.operation_id AS "operationId",m.origin,m.reservation_id AS "reservationId",m.reservation_line_id AS "reservationLineId",m.original_movement_id AS "originalMovementId",(SELECT c.id FROM p12.movements c WHERE c.original_movement_id=m.id) AS "compensationId" FROM p12.movements m JOIN p12.users u ON u.id=m.actor_id WHERE m.product_id=$1 ORDER BY m.created_at DESC,m.id DESC LIMIT $2 OFFSET $3',
       [request.params.id,pageSize+1,(page-1)*pageSize]);
     return {items:rows.slice(0,pageSize),page,pageSize,hasNext:rows.length>pageSize};
-  });
+  }));
 }

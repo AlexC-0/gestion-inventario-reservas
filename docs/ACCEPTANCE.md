@@ -30,12 +30,12 @@ Los nombres JSON de la matriz corresponden al detalle privado conservado en .loc
 
 Recorrido acreditado: V1-A-1796654538193 y V1-B-1796654538193. Resultado final A=10/0/10 y B=6/0/6, cinco movimientos y reserva original CONFIRMED.
 
-La interfaz se verificó con Windows UI Automation, ratón, rueda y teclado Win32 en la pestaña de inventario existente. scripts/browser-native.ps1 -Action List identifica la ventana candidata; cada acción exige el identificador explícito, pestaña, URL y primer plano. Los selectores de dirección/rol comprueban su valor antes de continuar. No se usó Playwright ni eventos DOM.
+La interfaz se verificó con ratón, rueda y teclado nativos en la pestaña de inventario existente. Se exigieron ventana autorizada, URL local, primer plano y confirmación de los selectores de dirección y rol.
 
 ## Ensayos conservados y límites
 
 Un ensayo auxiliar del controlador seleccionó una entrada en lugar de una salida. Se conservó su libro y sus compensaciones, y se archivaron sus evidencias como fallido corregido. La demostración aceptada se repitió íntegra con otros productos y comprobaciones estrictas; sus cinco movimientos no incluyen ese ensayo.
 
-Se comprobaron vacío, error de negocio, recuperación tras corte real del proceso y carga visible mediante un bloqueo SQL de prueba liberado sin modificar filas. Se cerró únicamente la pestaña auxiliar propia que ya no era necesaria. La aplicación quedó abierta en conciliación; no se utilizaron ventanas de formación.
+Se comprobaron vacío, error de negocio, recuperación tras corte real del proceso y carga visible mediante un bloqueo SQL de prueba liberado sin modificar filas. El recorrido finalizó en conciliación.
 
-La instalación usa una base vacía en el clúster de inventario existente: no equivale a reinstalar PostgreSQL. Los respaldos se comprobaron por catálogo y hash, y los archivos de bases por contenido y OID; no se ensayó restauración del dump. No se exige ni se acredita TLS público o el adaptador CDP opcional para esta V1 local.
+La instalación usa una base vacía en el clúster de inventario existente: no equivale a reinstalar PostgreSQL. Los respaldos se comprobaron por catálogo y hash, y los archivos de bases por contenido y OID; no se ensayó restauración del dump. No se exige ni se acredita TLS público o la conexión opcional de interfaz para esta V1 local.

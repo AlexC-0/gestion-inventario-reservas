@@ -1,4 +1,4 @@
-# Decisiones técnicas de la V1
+# Decisiones técnicas de inventario y reservas
 
 ## Stack y aislamiento
 
@@ -54,6 +54,12 @@ La comparación de respuestas HTTP usa valores profundos: JSONB puede ordenar pr
 
 .gitattributes fija LF. Normalizar únicamente CRLF→LF antes de compilar evita diferencias de bytes en el literal SQL del servicio de reservas; conserva BOM, espacios, Unicode y CR aislado. Los 24 artefactos coinciden exactamente entre build local LF y limpio. Los recibos históricos conservan su propio criterio.
 
-La demostración de interfaz usa automatización nativa de Windows, con ventana/pestaña/URL/foco verificados. Selección de rol/dirección y desplazamiento se verifican antes de escribir. No se usa un puente sin vínculo probado ni se atribuye esta ejecución a Playwright o eventos DOM.
+La comprobación histórica de interfaz utilizó entrada nativa con ventana, pestaña, URL y foco verificados. El control de rol y dirección precedió a cada envío.
 
-Los resultados concretos están en [ACCEPTANCE](ACCEPTANCE.md) y [STATUS](STATUS.md). TLS público y adaptador CDP opcional no son requisitos de esta V1 local y no se ejecutaron. La preparación técnica no equivale a commit, publicación o despliegue.
+Los resultados concretos están en [ACCEPTANCE](ACCEPTANCE.md) y [STATUS](STATUS.md). TLS público y conexión opcional de interfaz no son requisitos de esta V1 local y no se ejecutaron. La preparación técnica no equivale a commit, publicación o despliegue.
+
+## Aislamiento de visitantes
+
+La demostración tiene dos bases de datos preasignadas. El esquema, las claves externas, los servicios y la conciliación existentes pueden utilizarse sin agregar un identificador de visitante a cada tabla ni reescribir las consultas en tiempo de ejecución. El límite fijo acota las conexiones y la capacidad del servidor. El coste es aplicar el mismo esquema a cada plaza.
+
+La cookie opaca permite localizar una sesión. El servidor vuelve a verificarla dentro de la transacción que lee o modifica los datos. El bloqueo compartido de la visita admite operaciones concurrentes, y el exclusivo serializa asignación, reinicio y liberación entre procesos. La [guía de demostración](DEMONSTRATION.md) describe permisos, restauración y límites.

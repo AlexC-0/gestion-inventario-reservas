@@ -11,40 +11,56 @@ import type { Pool } from 'pg';
 import type { Config } from './config.js';
 import { authenticate, checkCsrf, digest, publicActor, token } from './auth/session.js';
 import { hashPassword, verifyPassword } from './auth/password.js';
-import { inventoryRoutes } from './inventory/routes.js';
+import type { Authorized } from './auth/session.js';
+import { inventoryReadRoutes,inventoryRoutes } from './inventory/routes.js';
 import { AppError, pgCode } from './errors.js';
-export async function buildApp(config:Config,pool:Pool) {
+export async function httpServer(origins:string[],visitors=false) {
   const app=Fastify({logger:false,bodyLimit:16384,ajv:{customOptions:{coerceTypes:false,removeAdditional:false}}});
   app.decorateRequest('actor',null);
   await app.register(cookie);
-  await app.register(rateLimit,{global:false});
-  const dummyHash=await hashPassword(token());
+  await app.register(rateLimit,visitors?{global:true,max:180,timeWindow:'1 minute'}:{global:false});
   app.addHook('onRequest',async(request,reply)=>{
     reply.header('X-Content-Type-Options','nosniff').header('X-Frame-Options','DENY')
       .header('Referrer-Policy','same-origin')
       .header('Content-Security-Policy',"default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'");
-    if(!request.url.startsWith('/api/')) return;
+    if(!visitors && !request.url.startsWith('/api/')) return;
     reply.header('Cache-Control','no-store');
     if(!['GET','HEAD','OPTIONS'].includes(request.method)) {
       const origin=request.headers.origin;
-      if(typeof origin!=='string' || !config.origins.includes(origin))
+      if(typeof origin!=='string' || !origins.includes(origin))
         throw new AppError(403,'ORIGIN_REJECTED','El origen de la solicitud no está permitido.');
     }
-    const pathname=request.url.split('?')[0];
-    if(pathname==='/api/health' || pathname==='/api/login') return;
-    const actor=await authenticate(pool,request);
-    if(!['GET','HEAD','OPTIONS'].includes(request.method)) checkCsrf(request,actor);
   });
   app.setErrorHandler((error,request,reply)=>{
     const code=pgCode(error); const httpError=error as {validation?:unknown;statusCode?:number};
     let status=500,errorCode='INTERNAL_ERROR',message='No se pudo completar la operación. Conserva la clave y vuelve a intentarlo.';
     if(error instanceof AppError) { status=error.status; errorCode=error.code; message=error.message; }
     else if(httpError.validation || httpError.statusCode===400) {status=400;errorCode='VALIDATION_ERROR';message='Revisa los campos y sus límites.';}
-    else if(httpError.statusCode===429) {status=429;errorCode='LOGIN_RATE_LIMIT';message='Demasiados intentos. Espera antes de volver a acceder.';}
+    else if(httpError.statusCode===429) {status=429;errorCode=visitors?'RATE_LIMIT':'LOGIN_RATE_LIMIT';message=visitors?'Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.':'Demasiados intentos. Espera antes de volver a acceder.';}
     else if(code==='23505') {status=409;const constraint=(error as {constraint?:string}).constraint;errorCode=constraint==='products_sku_key'?'SKU_CONFLICT':constraint==='users_username_key'?'USERNAME_CONFLICT':constraint==='movement_one_compensation'?'COMPENSATION_EXISTS':'RESOURCE_CONFLICT';message=constraint==='products_sku_key'?'El SKU ya está registrado y no se puede reutilizar.':constraint==='users_username_key'?'El nombre de acceso ya está registrado.':constraint==='movement_one_compensation'?'El movimiento ya tiene una compensación.':'La operación entra en conflicto con un registro existente.';}
     else if(code==='55P03'||code==='40P01'||code==='40001'||code==='57014') {status=503;errorCode='RETRYABLE';message='La operación está ocupada. Reintenta con la misma clave.';}
     else if(['ECONNREFUSED','ETIMEDOUT','57P01','53300','08006'].includes(code??'')) {status=503;errorCode='DATABASE_UNAVAILABLE';message='La base de datos no está disponible.';}
     reply.code(status).send({error:{code:errorCode,message,requestId:request.id}});
+  });
+  return app;
+}
+
+export async function serveWeb(app:Awaited<ReturnType<typeof httpServer>>) {
+  const staticRoot=fileURLToPath(new URL('../../web/dist/',import.meta.url));
+  if(existsSync(staticRoot)) await app.register(fastifyStatic,{root:staticRoot,index:'index.html'});
+  app.setNotFoundHandler((request,reply)=>reply.code(404).send({error:{code:'NOT_FOUND',message:'El recurso no existe.',requestId:request.id}}));
+  return app;
+}
+
+export async function buildApp(config:Config,pool:Pool) {
+  const app=await httpServer(config.origins);
+  const dummyHash=await hashPassword(token());
+  app.addHook('onRequest',async(request)=>{
+    if(!request.url.startsWith('/api/')) return;
+    const pathname=request.url.split('?')[0];
+    if(pathname==='/api/health' || pathname==='/api/login') return;
+    const actor=await authenticate(pool,request);
+    if(!['GET','HEAD','OPTIONS'].includes(request.method)) checkCsrf(request,actor);
   });
   app.get('/api/health',async()=>{
     await pool.query('SELECT 1');
@@ -81,12 +97,11 @@ export async function buildApp(config:Config,pool:Pool) {
     reply.clearCookie('p12_session',{path:'/',httpOnly:true,sameSite:'strict',secure:config.secureCookie});
     return {ok:true};
   });
+  const access:Authorized = (request,work)=>work(pool,request.actor!);
+  inventoryReadRoutes(app,access);
   inventoryRoutes(app,pool);
-  reservationRoutes(app,pool);
+  reservationRoutes(app,access);
   accessRoutes(app,pool);
   await reconciliationRoutes(app,pool);
-  const staticRoot=fileURLToPath(new URL('../../web/dist/',import.meta.url));
-  if(existsSync(staticRoot)) await app.register(fastifyStatic,{root:staticRoot,index:'index.html'});
-  app.setNotFoundHandler((request,reply)=>reply.code(404).send({error:{code:'NOT_FOUND',message:'El recurso no existe.',requestId:request.id}}));
-  return app;
+  return serveWeb(app);
 }

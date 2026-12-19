@@ -1,6 +1,10 @@
 # Estado de inventario y reservas
 
-Fecha de corrección y verificación: 10 de diciembre de 2026, Europe/Madrid.
+## Demostración de visitantes · 19 de diciembre de 2026
+
+El acceso temporal funciona en un proceso local independiente. Las dos plazas cuentan con catálogo, reservas, movimientos y sesión propios. La [guía de demostración](DEMONSTRATION.md) recoge los comandos, pruebas, resultados y límites de esta ampliación. La matriz y los recibos de cierre corresponden a la V1.
+
+## Estado histórico del 10 de diciembre de 2026
 
 La V1 conserva el cierre técnico del **7 de diciembre de 2026** vinculado a **a0d3002e8008fcff9db438e333f463586e932b3d** y la [matriz A1–A9](ACCEPTANCE.md). Ese cierre acredita el alcance funcional local y sus límites; no acredita despliegue público. Las ampliaciones requieren una decisión independiente.
 
@@ -10,7 +14,7 @@ La revisión editorial anterior partió de 4ea7cc6953ce0cf7b756f0492376a329f1150
 
 La corrección de identidad anterior partió de 045cef5501e3cd680e0371ea77a6295dc678c0e3 y preparó cambios locales que quedaron incorporados a b5ae07efd6d0acfdf781e240f9ae56ed790fa554. La nota de preparación local de aquel registro describe ese momento pasado.
 
-Al iniciar la corrección actual se comprobaron la carpeta gestion-inventario-reservas, rama main, origin https://github.com/AlexC-0/gestion-inventario-reservas.git y HEAD b5ae07efd6d0acfdf781e240f9ae56ed790fa554, sin cambios pendientes. Los cambios actuales permanecen locales, sin staging, commit ni push. La comprobación de referencias locales no acredita cambios posteriores del remoto.
+Al iniciar esa corrección se comprobaron la carpeta gestion-inventario-reservas, rama main, remoto de inventario y HEAD b5ae07efd6d0acfdf781e240f9ae56ed790fa554, sin cambios pendientes. La comprobación de referencias locales correspondía a esa fecha.
 
 Los textos públicos usan Inventario y reservas en acceso, marca, barra lateral, pie, pestaña, sonda y arranque. El catálogo nuevo usa SKU de almacén; el seed reconoce los SKU antiguos y conserva sus claves iniciales, productos y actividad. Se mantienen esquema, roles, marcador persistido, cookie y espacios de intenciones. Las guías narrativas tienen nombres funcionales y los recibos originales conservan sus bytes.
 
@@ -40,7 +44,7 @@ El detector editorial reconoce la marca privada específica, sus variantes de ma
 | Recibos históricos y A1–A9 | node .local/seed-atomic/check-evidence.mjs | Cuatro SHA-256 y bytes idénticos a HEAD; archivo de aceptación intacto, incluidas sus nueve filas |
 | Conservación de instalaciones | node --env-file=.env --import tsx .local/seed-atomic/inspect.ts --after | Desarrollo e instalación previa con mismos OID y hashes de todas sus tablas |
 | Formato | git diff --check | Correcto |
-| Interfaz | scripts/browser-native.ps1 -Action List | Sin ventana con los anclajes autorizados; acceso y vista con sesión pendientes; sin llamadas Playwright |
+| Interfaz | Identificación de la ventana autorizada | Sin ventana con los anclajes autorizados; acceso y vista con sesión pendientes |
 
 Los ensayos iniciales reprodujeron dos fallos del seed y once fallos de los nuevos controles editoriales. Permanecen separados en .local/seed-atomic, junto con el estado de la caja huérfana anterior a la corrección. Los fixtures fallidos se conservaron; no se modificó su libro para obtener el resultado correcto. Las pruebas finales usan esquemas nuevos aislados dentro de p12_test y los roles y restricciones reales. No se repiten la instalación HTTP ni la demostración general por estos cambios.
 
@@ -66,7 +70,7 @@ Los recuentos incluyen también la entrada del cuaderno: una sola entrada perten
 | Conservación | node --env-file=.env --import tsx .local/seed-validation/inspect.ts --after | Desarrollo e instalación previa con mismos OID y hashes de todas sus tablas |
 | Recibos y aceptación | node .local/seed-validation/check-evidence.mjs | Los cuatro recibos idénticos por bytes a HEAD y a sus SHA-256 esperados; archivo de aceptación intacto, incluidas nueve filas A1–A9 |
 | Formato | git diff --check | Correcto |
-| Interfaz | scripts/browser-native.ps1 -Action List | Sin ventana con los anclajes autorizados; acceso y vista con sesión pendientes, sin llamadas Playwright |
+| Interfaz | Identificación de la ventana autorizada | Sin ventana con los anclajes autorizados; acceso y vista con sesión pendientes |
 
 Las pruebas editoriales versionadas crean archivos nuevos y cubren referencias numeradas de planificación, marcas en minúsculas, nombres de archivo y evidencias nuevas. Los controles positivos comprueban nombres funcionales, créditos, referencias técnicas, identificadores persistidos y anclajes en sus consumidores concretos. Los cuatro recibos solo se exceptúan si coinciden sus bytes exactos. No hay exclusiones por carpeta.
 
@@ -87,7 +91,7 @@ Los resultados de esa corrección se guardaron en .local/seed-validation y .loca
 | Diferencias de Git | git diff --check | Correcto, sin errores de espacios |
 | Conciliación de desarrollo | npm run db:reconcile | 13 productos, cero diferencias |
 | Conservación y conciliación de integración | node --env-file=.env --import tsx .local/editorial/check-current.ts | Desarrollo e instalación archivada con mismos OID/hashes de todas las tablas; 1067 productos de pruebas conciliados, cero diferencias y cero triggers de fallo restantes; nueve filas A1–A9 intactas |
-| Interfaz en acceso y con sesión | Windows UI Automation, scripts/browser-native.ps1 -Action List | Sin ventana que reúna los anclajes autorizados; no se ejecutaron acciones ni llamadas Playwright |
+| Interfaz en acceso y con sesión | Identificación de la ventana autorizada | Sin ventana que reúna los anclajes autorizados |
 
 El primer intento de conexión PostgreSQL encontró ECONNREFUSED en 127.0.0.1:55432. El arranque restringido de npm run db:up falló al crear el token de Windows, código 87. El arranque autorizado del mismo proceso portable funcionó; después se verificaron identidad, privilegios y separación antes de las pruebas. No se instalaron servicios globales.
 
@@ -97,13 +101,13 @@ La instalación histórica poblada no se reutilizó como vacía. Se ejecutó npm
 
 Confirmación multilínea, cancelación, compensación completa, permisos, CSRF, revocación, idempotencia por actor y contención se verificaron en las 58 pruebas. Confirmar genera una salida por línea y un terminal sin duplicación; cancelar libera R; compensar conserva el original y la reserva terminal. La sonda sigue ejecutando SELECT 1 y devuelve status=ok con project=Inventario y reservas. La señal de arranque comprobada fue «Inventario y reservas disponible en el puerto 3001»; el título servido, «Inventario y reservas».
 
-Las verificaciones de esa revisión se guardaron separadas de las históricas en .local/editorial y .local/evidence/integration, unit, installation e interface. Una comprobación de título servido y bytes HTML no equivale a una comprobación visual en navegador. No se acredita el vínculo del puente por enfocar Chrome.
+Las verificaciones de esa revisión se guardaron separadas de las históricas en .local/editorial y .local/evidence/integration, unit, installation e interface. Una comprobación de título servido y bytes HTML no equivale a una comprobación visual en navegador.
 
 La copia de instalación identificó por archivo los bytes exactos y su normalización exclusivamente CRLF→LF. Los ajustes documentales, del detector y del controlador posteriores a esa copia se verificaron en el árbol final de esa revisión; no se atribuyeron al inventario de la copia anterior. Los 24 artefactos API/React se cotejaron por bytes exactos entre ambas compilaciones, sin reutilizar huellas históricas.
 
 ## Verificación pendiente
 
-Revisar visualmente el acceso y una vista con sesión en la ventana autorizada. El listado nativo no encontró una ventana con los anclajes requeridos. No se crearon pestañas, no se automatizaron ventanas ajenas y no se emitieron llamadas Playwright, incluida la lista de pestañas. El título, el arranque y el HTML se comprobaron mediante el proceso HTTP propio, sin atribuirles validación visual.
+Quedó pendiente la revisión visual del acceso y de la vista con sesión. Se verificaron el título, el arranque y el HTML servido por HTTP.
 
 ## Evidencias históricas conservadas
 
@@ -117,4 +121,4 @@ Los ensayos históricos fallidos corregidos, sus compensaciones y respaldos se c
 
 ## Límites
 
-Validación local Windows con PostgreSQL 18.7 portable propio en 127.0.0.1:55432. La instalación nueva reutiliza ese servidor; un respaldo comprobado por hash y catálogo no acredita restauración ensayada. No se acredita TLS público, producción ni el adaptador CDP opcional. La ubicación personal y las afirmaciones antiguas sobre una pestaña abierta o cambios aún sin publicar se sustituyen por el estado comprobado de esta revisión.
+Validación local Windows con PostgreSQL 18.7 portable propio en 127.0.0.1:55432. La instalación nueva reutiliza ese servidor; un respaldo comprobado por hash y catálogo no acredita restauración ensayada. No se acredita TLS público, producción ni la conexión opcional de interfaz.

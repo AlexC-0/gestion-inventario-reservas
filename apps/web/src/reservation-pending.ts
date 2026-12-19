@@ -21,3 +21,14 @@ export function readPending(storage:StoragePort,actorId:string,kind:PendingKind)
 }
 export function savePending(storage:StoragePort,item:ReservationPending) {storage.setItem(slot(item.actorId,item.kind),JSON.stringify(item));}
 export function clearPending(storage:StoragePort,actorId:string,kind:PendingKind) {storage.removeItem(slot(actorId,kind));}
+
+export function switchVisitor(storage:StoragePort,actorId?:string) {
+  const key='inventory.visit.actor';
+  const previous=storage.getItem(key);
+  if(previous && previous!==actorId) {
+    for(const kind of ['reservation-create','reservation-cancel','reservation-confirm'] as const)
+      clearPending(storage,previous,kind);
+  }
+  if(actorId) storage.setItem(key,actorId);
+  else storage.removeItem(key);
+}

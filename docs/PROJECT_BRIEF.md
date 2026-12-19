@@ -37,6 +37,10 @@ Comprobadas creación/cancelación React–PostgreSQL, reserva multilínea atóm
 
 ## Aceptación de confirmación y accesos
 
-Comprobadas confirmación multilínea, una salida por línea, repetición sin efectos, compensación completa de entrada, salida manual y salida confirmada, accesos revocables y conciliación de saldos/trazas. Se ejecutaron 56 pruebas PostgreSQL y tres recorridos React mediante entrada nativa de Windows en la pestaña de inventario existente, con SQL independiente. La garantía del último administrador se verificó entre dos instancias y con orden de llegada invertido. El puente Playwright sigue limitado; el método real queda documentado en STATUS y evidencias.
+Comprobadas confirmación multilínea, una salida por línea, repetición sin efectos, compensación completa de entrada, salida manual y salida confirmada, accesos revocables y conciliación de saldos/trazas. Se ejecutaron 56 pruebas PostgreSQL y tres recorridos React mediante entrada nativa de Windows en la pestaña de inventario existente, con SQL independiente. La garantía del último administrador se verificó entre dos instancias y con orden de llegada invertido. Las evidencias distinguen la entrada nativa de la conexión opcional que no se pudo verificar.
 
 La validación final acredita instalación limpia y demostración de conjunto. La [matriz final A1–A9](ACCEPTANCE.md) está satisfecha en el entorno local documentado. V1 cerrada técnicamente el 7 de diciembre de 2026 sobre a0d3002e8008fcff9db438e333f463586e932b3d; [acta de cierre](CLOSURE.md). Sin pendientes bloqueantes del alcance V1. Las ampliaciones requieren una decisión independiente.
+
+## Acceso temporal de visitantes
+
+La [demostración independiente](DEMONSTRATION.md) permite a un visitante explorar un almacén ficticio y gestionar sus propias reservas. La caducidad afecta a la sesión de demostración. Las reservas del equipo conservan las reglas de la V1.

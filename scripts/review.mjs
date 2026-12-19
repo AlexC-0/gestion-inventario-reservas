@@ -25,6 +25,8 @@ const persistedPaths=new Set([
 const aliasPaths=new Set(['scripts/seed-data.ts','tests/integration/seed.test.ts','tests/integration/seed-fixtures.ts','README.md']);
 const windowPaths=new Set(['scripts/browser-native.ps1','README.md','AGENTS.md']);
 const schemaPaths=new Set([
+ 'scripts/visitors/migrate.ts','apps/api/src/visitors/identity.ts','apps/api/visitor-migrations/1797724800000_visitors.sql',
+ 'apps/api/visitor-migrations/1797724801000_cycle.sql',
  'apps/api/migrations/1796634000000_inventory.sql','apps/api/src/runtime-identity.ts',
  'scripts/archive-clean.ts','scripts/clean-install.ts','tests/integration/seed.test.ts','tests/integration/inventory.test.ts',
 ]);

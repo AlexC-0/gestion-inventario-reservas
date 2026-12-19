@@ -12,7 +12,7 @@ La [matriz A1–A9](../ACCEPTANCE.md) está comprobada. El ensayo precede al [ci
 - npm run db:reconcile: 13 productos de desarrollo y cero diferencias al finalizar.
 - npm audit --json: cero vulnerabilidades.
 - scripts/demo-proof.ts: consultas independientes y aserciones por fase de la demostración.
-- scripts/demo-loading.ts y browser-native.ps1: observación real del estado de carga, con bloqueo de prueba liberado y cero filas modificadas.
+- La interfaz mostró el estado de carga durante un bloqueo de prueba. Tras liberarlo se verificaron cero filas modificadas.
 
 El detalle privado permanece en .local/evidence/delivery-4. El [recibo sanitizado](entrega-4.json) identifica resultados, archivos, bytes y recursos servidos. Los recibos originales de inventario, reservas y confirmación/accesos no se reescriben.
 
@@ -43,18 +43,18 @@ La demostración final utiliza productos V1-A-1796654538193 y V1-B-1796654538193
 
 La primera reserva permanece CONFIRMED. Administración creó una cuenta ficticia, se observó su sesión ADMIN, se cambió a SALES desde React y se corroboraron cero sesiones tras revocar y rol Comercial en un nuevo acceso.
 
-Un ensayo auxiliar previo se conserva como fallido corregido: sus movimientos y compensaciones no se editaron ni borraron. El controlador nativo se ajustó para desplazamiento por rueda y selección de dirección/rol con poscondición, y la demostración final se repitió con datos nuevos y cinco movimientos exactos. No fue una modificación de reglas del producto.
+Un ensayo auxiliar previo se conserva como fallido corregido: sus movimientos y compensaciones no se editaron ni borraron. Se comprobó la selección de dirección y rol antes de repetir la demostración con datos nuevos y cinco movimientos exactos. No fue una modificación de reglas del producto.
 
-También se conservan evidencias de error de negocio, vacío, carga y fallo real de red. La intención pendiente sobrevivió a la recarga y se reintentó sin duplicar la entrada. El recorrido usó la ventana de proyectos verificada; no Playwright ni eventos DOM. La pestaña auxiliar propia de extensión se cerró al terminar.
+También se conservan evidencias de error de negocio, vacío, carga y fallo real de red. La intención pendiente sobrevivió a la recarga y se reintentó sin duplicar la entrada. El recorrido usó entrada nativa en la ventana de proyectos verificada.
 
 ## Correspondencia y revisión
 
 Los 24 artefactos generados coinciden byte a byte entre build local con LF y compilación limpia. La fuente del servicio de reservas contenía CRLF dentro de un literal SQL; se respeta LF de .gitattributes al compilar y se mantiene intacto el recibo histórico que usaba CRLF.
 
-El recibo final registra inventario del candidato, SHA-256 de bytes exactos y huella LF declarada, versiones, migraciones y recursos HTTP realmente servidos. Los materiales documentales finales y herramientas de interfaz se distinguen de los módulos ejecutados en instalación; sus cambios no se atribuyen al commit de partida.
+El recibo final registra inventario del candidato, SHA-256 de bytes exactos y huella LF declarada, versiones, migraciones y recursos HTTP realmente servidos. Los cambios posteriores a la instalación quedan fuera de ese inventario y del commit de partida.
 
 Revisión editorial automatizada y contextual del conjunto de archivos propios, interfaz, comentarios, instrucciones, metadatos, scripts y materiales finales. No se revisa ni modifica historial o publicaciones remotas. Credenciales, sesiones, datos y respaldos permanecen privados.
 
-TLS público y el adaptador CDP opcional no se ejecutaron y no son requisitos del cierre de esta V1 local. No quedan criterios A1–A9 pendientes en el entorno documentado.
+TLS público y la conexión opcional de interfaz no se ejecutaron y no son requisitos del cierre de esta V1 local. No quedan criterios A1–A9 pendientes en el entorno documentado.
 
 Esta guía conserva resultados históricos. Su recibo JSON original mantiene bytes, nombres internos y referencias al commit de validación; las rutas anteriores se pueden consultar en ese commit. Las verificaciones posteriores se registran en [estado](../STATUS.md).

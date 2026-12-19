@@ -9,7 +9,7 @@ Entorno: Windows x64, Node 24.13.0, npm 11.6.2 y PostgreSQL real 18.7. Fecha 202
 | npm run verify | No usa persistencia para reglas | Tipos, lint, reglas, build y revisión correctos | 16 unitarias y builds correctos |
 | npm run test:integration | p12_test | Regresión y reservas con persistencia y concurrencia | 33 escenarios correctos, sin mocks de PostgreSQL |
 | npm run demo:reservations | p12_dev | Dos productos nuevos con entradas trazables | Stock 10 y 8; sin reset ni reutilización de otro proyecto |
-| Playwright conectado: reservationWebFlow | p12_dev | Reserva multilínea, cancelación y consulta con Operaciones | 10/3/7 y 8/2/6; cancelación → 10/0/10 y 8/0/8; controles de solo lectura |
+| Recorrido de reservas en React | p12_dev | Reserva multilínea, cancelación y consulta con Operaciones | 10/3/7 y 8/2/6; cancelación → 10/0/10 y 8/0/8; controles de solo lectura |
 | npm run db:reconcile | p12_dev | F y R coinciden con sus fuentes | Siete productos conciliados, incluida reserva activa adicional |
 | npm audit | No aplica | Dependencias sin avisos conocidos | Cero vulnerabilidades en la ejecución registrada |
 
@@ -37,15 +37,15 @@ sql/reconcile.sql preagrega movimientos y reservas ACTIVAS por separado, con REP
 
 ## Recorrido React
 
-scripts/prepare-reservation-web.ts crea dos productos ficticios por API, con entradas 10/8; su sesión de preparación se cierra. scripts/browser-reservations.mjs conserva el recorrido reutilizable. Se ejecutó reservationWebFlow con el Playwright conectado y la pestaña de proyectos autorizada.
+scripts/prepare-reservation-web.ts crea dos productos ficticios por API, con entradas 10/8; su sesión de preparación se cierra. El recorrido se completó en la pestaña de inventario autorizada.
 
 Comercial creó una reserva de 3/2: 10/3/7 y 8/2/6. Consultó líneas e historia y canceló con motivo, quedando 10/0/10 y 8/0/8. Se observaron una creación y una cancelación. Después creó una reserva adicional de una unidad del primer producto, con 10/1/9, para que Operaciones comprobara solo lectura sobre una reserva ACTIVA.
 
 Referencias finales: cancelada 606c80da, activa ca798531. El contraste SQL independiente verificó una entrada física por producto y ningún movimiento físico añadido al reservar o cancelar. Se conserva .local/evidence/delivery-2/browser.json y web-sql.json.
 
-Método real: fill/selectOption y dispatchEvent para formularios y navegación. El puente Extension-Bridge no ofrece una interacción nativa estable en segundo plano. No se acredita íntegramente puntero ni teclado nativos. No se ejecutó el adaptador CDP opcional ni un despliegue TLS; los rechazos HTTP y las cookies se cubren por integración.
+Los eventos de formulario y navegación permitieron verificar los cambios de estado. La prueba no acredita el uso completo de ratón y teclado nativos. Quedaron pendientes la conexión opcional y el despliegue TLS. Los rechazos HTTP y las cookies se cubren por integración.
 
-Hallazgo corregido: el nombre accesible de un textarea controlado variaba al conservar texto en el puente. Se añadió aria-label coherente con la etiqueta visible a ambos motivos y se repitió el recorrido completo. El primer ensayo cancelado y sus productos se conservan.
+Hallazgo corregido: el nombre accesible de un textarea controlado variaba al conservar texto. Se añadió aria-label coherente con la etiqueta visible a ambos motivos y se repitió el recorrido completo. El primer ensayo cancelado y sus productos se conservan.
 
 ## Criterio de hashes y revisión
 

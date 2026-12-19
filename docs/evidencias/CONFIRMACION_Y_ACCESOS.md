@@ -52,9 +52,7 @@ Los fallos controlados usan triggers exclusivamente en p12_test, retirados en fi
 
 ## Recorridos React y SQL independiente
 
-Se reutilizó únicamente la pestaña de inventario existente de la ventana Chrome de proyectos. Windows UI Automation verificó ventana, pestañas, URL localhost:3000 y primer plano. La entrada utilizó ratón Win32, SendInput Unicode, SendKeys y foco accesible comprobado para controles fuera de vista. No se emitieron eventos DOM ni se lanzaron navegadores nuevos.
-
-El puente Playwright no pudo reconectarse con garantía de ventana y no se utilizó para acreditar los recorridos. Este límite no se presenta como una ejecución Playwright.
+La entrada nativa de ratón y teclado se comprobó en la pestaña existente de inventario, con URL localhost:3000 y foco verificados. La conexión opcional no pudo vincularse con garantía a la ventana autorizada.
 
 1. Comercial creó una reserva de dos productos nuevos, 3 unidades de A sobre 10 y 2 de B sobre 8. Confirmó con motivo; React mostró 7/0/7 y 6/0/6, estado Confirmada, evento y dos salidas relacionadas.
 2. Operaciones abrió el historial de A, identificó la salida de confirmación y registró su compensación completa. React consultó el saldo actual: A=10/0/10. La reserva siguió CONFIRMED y B=6/0/6. La conciliación mostró nueve productos y cero diferencias.
@@ -62,7 +60,7 @@ El puente Playwright no pudo reconectarse con garantía de ventana y no se utili
 
 Productos: WEB3-A-1796651448877 y WEB3-B-1796651448975. Reserva ed26c315-9fa9-47b8-8974-fd338b2b906b. La prueba independiente .local/prove-web3.ts consultó cabecera, líneas/saldos, salidas, eventos, compensación, rol, sesiones y auditoría, y ejecutó la conciliación sin mutar datos.
 
-El detalle privado conserva native-ui.jsonl, instantáneas de accesibilidad y web-sql-proof.json. No contiene contraseñas ni cookies. Los registros privados de migración se mantienen fuera del repositorio.
+El detalle privado conserva los resultados de accesibilidad y del contraste SQL. No contiene contraseñas ni cookies. Los registros privados de migración se mantienen fuera del repositorio.
 
 ## Huellas y límites
 
@@ -72,6 +70,6 @@ El hash del build identifica el JavaScript servido durante los recorridos; una c
 
 Revisión editorial sobre archivos propios versionados y nuevos, instrucciones, comentarios, interfaz, metadatos y propuestas de commit. La revisión de secretos automatizada se acompaña de lectura contextual. No se reescribe historial remoto ni material externo.
 
-En ese momento quedaban pendientes la aceptación final, la instalación vacía de la versión completa y la demostración de conjunto, acreditadas después en la [guía de instalación y aceptación](INSTALACION_Y_ACEPTACION.md). No se acredita un despliegue TLS real ni el adaptador CDP opcional. Estado histórico anterior al [cierre](../CLOSURE.md).
+En ese momento quedaban pendientes la aceptación final, la instalación vacía de la versión completa y la demostración de conjunto, acreditadas después en la [guía de instalación y aceptación](INSTALACION_Y_ACEPTACION.md). No se acredita un despliegue TLS real ni la conexión opcional de interfaz. Estado histórico anterior al [cierre](../CLOSURE.md).
 
 Esta guía conserva resultados históricos. Su recibo JSON original mantiene bytes, nombres internos y referencias al commit de validación; las rutas anteriores se pueden consultar en ese commit. Las verificaciones posteriores se registran en [estado](../STATUS.md).

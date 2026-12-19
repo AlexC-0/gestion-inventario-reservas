@@ -12,6 +12,7 @@
 - Bloquear existencias antes de decidir cambios; libro y auditoría sin UPDATE/DELETE para ejecución.
 - No editar saldos directamente ni reescribir movimientos o estados terminales.
 - Reservas, confirmación multilínea, cancelación, compensación completa y administración de accesos implementadas. V1 cerrada técnicamente el 2026-12-07 sobre a0d3002e8008fcff9db438e333f463586e932b3d. Las ampliaciones requieren una decisión independiente.
+- La demostración de visitantes utiliza bases e identidades propias. Verificar finalidad, propietario y OID antes de restaurar. Las pruebas de visitantes solo usan el perfil trial. La aplicación ordinaria conserva sus recursos y contratos.
 - Normalizar UUID antes de detectar duplicados, ordenar bloqueos y calcular huellas; el orden del cuerpo no cambia una creación equivalente.
 - Cancelar exige permiso y propiedad vigentes antes de replay, existencias ordenadas y después cabecera bloqueada. Los terminales no se reabren.
 - Mantener claves compartidas por actor entre movimientos y reservas; intenciones de presentación separadas por actor y operación sin sobrescribir movimientos pendientes.
@@ -19,9 +20,9 @@
 - Conciliar F/libro y R/líneas ACTIVAS preagregadas por separado, más trazas de terminales, salidas y compensaciones, en una misma instantánea de solo lectura. El comando falla ante discrepancias.
 - Conservar evidencias históricas de inventario, reservas, confirmación y accesos, instalación y aceptación, y el acta de cierre. Identificar archivo y criterio de bytes de cada hash nuevo; distinguir CRLF local y LF de Git.
 - Mantener claves y cuerpos de intenciones pendientes ante errores de red.
-- Playwright se limita a la ventana de Chrome identificada por Definición P12 Inventario, Your Repositories y Inventario y reservas; el título anterior P12 · Inventario solo se admite para recargar la pestaña existente. Las pestañas y conexiones nuevas solo pertenecen a esa ventana.
-- Antes de cualquier llamada Playwright, incluida la lista de pestañas, verificar el vínculo del puente con esa ventana. Cambiar el foco de Chrome no verifica ni cambia ese vínculo.
-- No ejecutar llamadas Playwright si el vínculo apunta a formación u otra ventana o no puede verificarse. Continuar trabajo local independiente; no cerrar navegadores o pestañas ajenos para intentar corregir la conexión.
+- El puente de navegación se limita a la ventana de Chrome identificada por Definición P12 Inventario, Your Repositories y Inventario y reservas; el título anterior P12 · Inventario solo se admite para recargar la pestaña existente. Las pestañas y conexiones nuevas solo pertenecen a esa ventana.
+- Antes de cualquier llamada al puente, incluida la lista de pestañas, verificar el vínculo del puente con esa ventana. Cambiar el foco de Chrome no verifica ni cambia ese vínculo.
+- No ejecutar llamadas al puente si el vínculo apunta a formación u otra ventana o no puede verificarse. Continuar trabajo local independiente; no cerrar navegadores o pestañas ajenos para intentar corregir la conexión.
 - Documentar verificaciones ejecutadas y pendientes por separado, con comandos y resultados.
 - Redacción técnica neutral, sin firmas, atribuciones de elaboración ni relatos personales.
 
@@ -31,7 +32,7 @@
 - Serializar administración con el guard transaccional PostgreSQL y releer administradores activos. Conservar al menos uno; no usar mutex de proceso.
 - No guardar cuerpos o huellas rápidas de contraseñas en operaciones ni auditoría. Los formularios de acceso no persisten credenciales ni se reintentan automáticamente.
 - Las pruebas de acceso usan cuentas ficticias aisladas y restauran estados anteriores; retirar fallos controlados en finally y conservar historia.
-- La automatización nativa de interfaz exige verificar ventana de proyectos, pestaña de inventario existente, URL local y primer plano. Documentar el método real y distinguirlo de Playwright o eventos DOM.
+- La automatización nativa de interfaz exige verificar ventana de proyectos, pestaña de inventario existente, URL local y primer plano. Documentar el método real y distinguirlo del puente o de los eventos DOM.
 
 - Conservar la matriz A1–A9 y el recibo original de aceptación sin regenerarlo para cambios documentales posteriores. El acta de cierre vincula la aceptación al commit validado; distinguirlo de nuevas modificaciones y publicación.
 - No presentar p12_clean como vacía si tiene objetos. El archivo exige nombre explícito, respaldo, identidad/propiedad, ausencia de otras sesiones y conservación de contenido/OID; no repetir archivos existentes.

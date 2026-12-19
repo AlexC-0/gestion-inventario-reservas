@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool,PoolClient } from 'pg';
-import { transaction } from '../db.js';
+import { transaction, type Database } from '../db.js';
 import { AppError } from '../errors.js';
 import { claimOperation,completeOperation } from '../operations.js';
 import { requireCurrentActor } from '../auth/current-actor.js';
@@ -52,7 +52,7 @@ async function lockStock(client:PoolClient,ids:string[]) {
  if(rows.length!==ids.length)throw new AppError(404,'PRODUCT_NOT_FOUND','Algún producto no existe.');
  return new Map(rows.map(row=>[row.id as string,{physical:row.physical as number,reserved:row.reserved as number}]));
 }
-export async function createReservation(pool:Pool,actorId:string,key:string,raw:ReservationInput,sessionHash?:string) {
+export async function createReservation(pool:Database,actorId:string,key:string,raw:ReservationInput,sessionHash?:string) {
  const input=canonicalReservation(raw),fingerprint=reservationFingerprint('/api/reservations',input);
  return transaction(pool,async client=>{
   await requireCurrentActor(client,actorId,['SALES','ADMIN'],sessionHash);
@@ -78,7 +78,7 @@ export async function createReservation(pool:Pool,actorId:string,key:string,raw:
   return {body,replayed:false};
  });
 }
-async function transitionReservation(pool:Pool,actorId:string,id:string,key:string,reason:string,destination:'CANCELLED'|'CONFIRMED',sessionHash?:string) {
+async function transitionReservation(pool:Database,actorId:string,id:string,key:string,reason:string,destination:'CANCELLED'|'CONFIRMED',sessionHash?:string) {
  id=id.toLowerCase();
  const action=destination==='CONFIRMED'?'confirm':'cancel';
  const fingerprint=reservationFingerprint('/api/reservations/'+id+'/'+action,{reason});
@@ -114,13 +114,13 @@ async function transitionReservation(pool:Pool,actorId:string,id:string,key:stri
   return {body,replayed:false};
  });
 }
-export async function cancelReservation(pool:Pool,actorId:string,id:string,key:string,reason:string,sessionHash?:string) {
+export async function cancelReservation(pool:Database,actorId:string,id:string,key:string,reason:string,sessionHash?:string) {
  return transitionReservation(pool,actorId,id,key,reason,'CANCELLED',sessionHash);
 }
-export async function confirmReservation(pool:Pool,actorId:string,id:string,key:string,reason:string,sessionHash?:string) {
+export async function confirmReservation(pool:Database,actorId:string,id:string,key:string,reason:string,sessionHash?:string) {
  return transitionReservation(pool,actorId,id,key,reason,'CONFIRMED',sessionHash);
 }
-export async function listReservations(pool:Pool,actorId:string,query:{status?:string;scope?:string;page?:string;limit?:string}) {
+export async function listReservations(pool:Database,actorId:string,query:{status?:string;scope?:string;page?:string;limit?:string}) {
  const page=Number(query.page??1),pageSize=Number(query.limit??20);
  const result=await pool.query(
   'SELECT r.id,r.created_by AS "createdBy",u.display_name AS creator,r.created_at AS "createdAt",r.reason,r.status,(SELECT count(*)::int FROM p12.reservation_lines l WHERE l.reservation_id=r.id) AS "lineCount" '+
