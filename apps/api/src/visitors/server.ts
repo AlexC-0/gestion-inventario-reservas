@@ -1,15 +1,17 @@
 import { readVisitorConfig, visitorPools, visitorPurpose } from './config.js';
 import { buildVisitors } from './app.js';
+import type { Pool } from 'pg';
 
-const config=readVisitorConfig(visitorPurpose());
-const pools=visitorPools(config);
-for(const pool of pools) pool.on('error',()=>console.error('Conexión de demostración interrumpida.'));
+let pools:Pool[]=[];
 let app:Awaited<ReturnType<typeof buildVisitors>>|undefined;
 async function stop() {
   await app?.close();
   await Promise.all(pools.map(pool=>pool.end()));
 }
 try {
+  const config=readVisitorConfig(visitorPurpose());
+  pools=visitorPools(config);
+  for(const pool of pools) pool.on('error',()=>console.error('Conexión de demostración interrumpida.'));
   app=await buildVisitors(config,pools);
   await app.listen({host:config.host,port:config.port});
   console.log('Inventario y reservas · Demostración disponible en '+config.origin);

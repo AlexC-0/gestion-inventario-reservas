@@ -1,5 +1,26 @@
 # Estado de inventario y reservas
 
+## Preparación del alojamiento gratuito · 20 de diciembre de 2026
+
+El perfil de alojamiento añade un servicio Render Free y usa dos bases de visitantes en Neon Free. La [guía de alojamiento](HOSTING.md) especifica los planes, secretos, preparación y publicación manual. La configuración de Windows y Docker Compose conserva sus destinos locales.
+
+| Comprobación ejecutada | Resultado |
+| --- | --- |
+| Windows · `npm run verify` | 55 pruebas unitarias, tipos, lint, compilación y revisión correctos |
+| Linux · `docker compose --env-file containers/trial.env --profile test run --rm --no-deps tests` | 55 unitarias y 11 casos de visitantes. Pasó la regresión ordinaria con los tres roles en un PostgreSQL efímero |
+| Linux · `node containers/persistence.mjs` | Dos sesiones y su reserva conservaron actividad y respuesta idempotente tras reinicio, interrupción forzada y recreación con el mismo volumen. Seis productos y cero diferencias por plaza |
+| Linux · Perfil alojado sin red en la imagen final | La web y la sonda respondieron en el puerto asignado. Un origen ajeno recibió 403 y la operación sin PostgreSQL devolvió 503 |
+| Linux · PostgreSQL 18 efímero con TLS | Cadena y nombre verificados. Certificado no confiable y nombre incorrecto rechazados. El rol administrativo sin superusuario creó las dos bases. Se verificaron la preparación repetible, la cookie Secure y el rechazo de escritura fuera del esquema autorizado |
+| Linux · Identidad y suspensión simuladas | Se rechazó el endpoint ajeno con un parámetro de inicio de PostgreSQL que representa al de Neon en la prueba local. La sonda no consultó la base. El reintento tras un 503 recuperó la misma reserva y la admisión restauró solo la plaza caducada |
+| Revisión de configuración | El YAML contiene un único servicio web Docker Free, despliegue manual y credencial de ejecución. El generador produjo secretos distintos y conservó el perfil tras una segunda invocación |
+| Revisión del árbol | `npm run review` y `git diff --check` correctos. Las migraciones ordinarias, los recibos históricos, la matriz y el cierre conservan su contenido |
+
+El primer ensayo de recuperación compartía el contador de admisión con casos anteriores y recibió 429. Se utilizó una instancia de prueba propia para comprobar la recuperación con el límite de solicitudes activo.
+
+### Pendiente en servicios reales
+
+Quedan pendientes la preparación con el rol administrado de Neon, la validación del identificador de su endpoint y de la conexión TLS al proveedor, y la publicación manual en Render. También deben medirse la reanudación tras inactividad y la respuesta desde el origen público. El resultado actual corresponde a entornos locales. La comprobación de planes se basa en la documentación vigente enlazada en la guía.
+
 ## Demostración en contenedores Linux · 19 de diciembre de 2026
 
 La [guía de contenedores](CONTAINERS.md) documenta la construcción y operación. Se comprobó Docker 29.10.1 y Compose 5.8.1 con un motor Linux x86_64. La demostración se construyó sin caché con Node 24.13.0 y npm 11.6.2 sobre el archivo de bloqueo. PostgreSQL 18.7 inició un volumen nuevo. La preparación finalizó correctamente antes de que Fastify publicara la aplicación en 3200.

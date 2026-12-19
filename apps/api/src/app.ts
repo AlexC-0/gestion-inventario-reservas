@@ -13,7 +13,7 @@ import { authenticate, checkCsrf, digest, publicActor, token } from './auth/sess
 import { hashPassword, verifyPassword } from './auth/password.js';
 import type { Authorized } from './auth/session.js';
 import { inventoryReadRoutes,inventoryRoutes } from './inventory/routes.js';
-import { AppError, pgCode } from './errors.js';
+import { AppError, databaseUnavailable, pgCode } from './errors.js';
 export async function httpServer(origins:string[],visitors=false) {
   const app=Fastify({logger:false,bodyLimit:16384,ajv:{customOptions:{coerceTypes:false,removeAdditional:false}}});
   app.decorateRequest('actor',null);
@@ -39,7 +39,7 @@ export async function httpServer(origins:string[],visitors=false) {
     else if(httpError.statusCode===429) {status=429;errorCode=visitors?'RATE_LIMIT':'LOGIN_RATE_LIMIT';message=visitors?'Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.':'Demasiados intentos. Espera antes de volver a acceder.';}
     else if(code==='23505') {status=409;const constraint=(error as {constraint?:string}).constraint;errorCode=constraint==='products_sku_key'?'SKU_CONFLICT':constraint==='users_username_key'?'USERNAME_CONFLICT':constraint==='movement_one_compensation'?'COMPENSATION_EXISTS':'RESOURCE_CONFLICT';message=constraint==='products_sku_key'?'El SKU ya está registrado y no se puede reutilizar.':constraint==='users_username_key'?'El nombre de acceso ya está registrado.':constraint==='movement_one_compensation'?'El movimiento ya tiene una compensación.':'La operación entra en conflicto con un registro existente.';}
     else if(code==='55P03'||code==='40P01'||code==='40001'||code==='57014') {status=503;errorCode='RETRYABLE';message='La operación está ocupada. Reintenta con la misma clave.';}
-    else if(['ECONNREFUSED','ETIMEDOUT','57P01','53300','08006'].includes(code??'')) {status=503;errorCode='DATABASE_UNAVAILABLE';message='La base de datos no está disponible.';}
+    else if(['ECONNREFUSED','ETIMEDOUT','57P01','53300','08006'].includes(code??'') || (visitors && databaseUnavailable(error))) {status=503;errorCode='DATABASE_UNAVAILABLE';message='La base de datos no está disponible.';}
     reply.code(status).send({error:{code:errorCode,message,requestId:request.id}});
   });
   return app;

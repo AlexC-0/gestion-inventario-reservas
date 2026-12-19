@@ -6,6 +6,15 @@ type Connection = Pool | PoolClient;
 // La conexión y la función de restauración aplican el mismo predicado.
 // En Compose los parámetros son la finalidad y el identificador de instalación.
 export function serverPredicate(config:VisitorConfig) {
+  if(config.hosted) {
+    const {endpoint}=config.hosted;
+    if(!/^ep-[a-z0-9-]+$/.test(endpoint)) throw new Error('Identidad de Neon no válida.');
+    // Un endpoint de una rama clonada tiene otro identificador, aun con los mismos OID.
+    // El contexto postmaster excluye valores definidos por la sesión.
+    return `current_setting('server_version_num')::integer / 10000=18 AND NOT pg_is_in_recovery()
+      AND EXISTS (SELECT FROM pg_catalog.pg_settings WHERE name='neon.endpoint_id'
+        AND context='postmaster' AND setting='${endpoint}')`;
+  }
   if(!config.container) return "inet_server_port()=55432 AND inet_server_addr()='127.0.0.1'::inet";
   return `inet_server_port()=5432 AND current_setting('server_version_num')::integer / 10000=18
     AND inet_server_addr() <<= ANY(ARRAY['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']::inet[])

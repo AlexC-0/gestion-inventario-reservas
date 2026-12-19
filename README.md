@@ -8,7 +8,7 @@ Inventario y reservas para un único equipo, con datos ficticios. React permite 
 
 En [la demostración local](http://127.0.0.1:3100) se puede explorar el almacén sin credenciales, reservar varias referencias y comprobar qué ocurre al confirmar o cancelar. Cada visita cuenta con un catálogo ficticio independiente. Hay dos plazas y cada sesión dura 30 minutos por defecto.
 
-La aplicación ordinaria mantiene el acceso de equipo en el puerto 3000. La demostración está desactivada por defecto y tiene su propio arranque. Consulta la [preparación en Windows](docs/DEMONSTRATION.md) o la [ejecución en contenedores Linux](docs/CONTAINERS.md), con acceso local en http://127.0.0.1:3200.
+La aplicación ordinaria mantiene el acceso de equipo en el puerto 3000. La demostración está desactivada por defecto y tiene su propio arranque. Consulta la [preparación en Windows](docs/DEMONSTRATION.md), la [ejecución en contenedores Linux](docs/CONTAINERS.md) en http://127.0.0.1:3200 o la [configuración de alojamiento gratuito](docs/HOSTING.md).
 
 ## Entorno
 

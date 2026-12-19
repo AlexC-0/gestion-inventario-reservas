@@ -4,6 +4,7 @@ import { readVisitorConfig, visitorPools } from '../../apps/api/src/visitors/con
 import { verifyVisitorDatabase } from '../../apps/api/src/visitors/identity.js';
 import { reconcile, assertReconciled, reconciliationSummary } from '../../apps/api/src/reconciliation.js';
 import { provision } from './bootstrap.js';
+import { provisionHosted } from './hosted-bootstrap.js';
 import { migrateVisitors, seedVisitors } from './migrate.js';
 
 async function main() {
@@ -13,7 +14,11 @@ async function main() {
   const check=action==='check';
   const password=check?undefined:ownerPassword(config);
   if(action==='restore' && (!target || !config.databases.includes(target))) throw new Error('Indica una base de demostración exacta.');
-  if(action==='bootstrap' || action==='prepare') await provision(config,password!);
+  if(action==='bootstrap' || action==='prepare') {
+    if(config.hosted) {
+      if(action==='bootstrap') await provisionHosted(config,password!);
+    } else await provision(config,password!);
+  }
   const pools=visitorPools(config,password);
   try {
     for(const [index,pool] of pools.entries()) {
@@ -43,6 +48,9 @@ async function main() {
 }
 
 main().catch(error=>{
-  console.error('Preparación interrumpida.',error.code??'',error.message);
+  if(process.env.VISITOR_PLATFORM==='hosted') {
+    const code=typeof error.code==='string' && /^[A-Z0-9_]{2,45}$/.test(error.code)?error.code:'';
+    console.error('Preparación de alojamiento interrumpida. Comprueba el destino, la identidad y los permisos.',code);
+  } else console.error('Preparación interrumpida.',error.code??'',error.message);
   process.exitCode=1;
 });

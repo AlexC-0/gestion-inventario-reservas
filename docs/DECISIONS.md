@@ -71,3 +71,11 @@ Compose instala PostgreSQL 18 en un volumen propio por entorno y publica únicam
 El clúster establece su marcador durante la inicialización del volumen. En Compose, las verificaciones de conexión y la restauración comprueban PostgreSQL 18, direcciones privadas, puerto, finalidad y marcador. El aprovisionamiento añade la comprobación de directorio. El contrato de Windows conserva su conexión y sus comprobaciones originales. La revisión de ambas bases precede a la creación de recursos si ya existen destinos de la instalación.
 
 El proyecto de pruebas utiliza su propio volumen y un clúster efímero adicional para la regresión ordinaria. La configuración de alojamiento exige un origen HTTPS con cookie Secure y un proxy en el equipo que pueda conectar al puerto local. La [guía de contenedores](CONTAINERS.md) recoge los comandos y requisitos operativos.
+
+## Alojamiento gratuito de la demostración
+
+Render Free ejecuta una instancia Docker y Neon Free conserva las dos bases de visitantes. La preparación de la base se ejecuta desde el equipo local con credenciales específicas porque el plan web gratuito carece de comando previo al despliegue. Los roles de aplicación se crean por SQL sin membresía administrativa.
+
+Las conexiones directas usan verificación TLS y comprueban en el servidor el endpoint administrado antes de prestar un cliente. La instalación, la finalidad, el propietario, el OID y los permisos siguen vinculados a cada base. La restauración aplica el mismo predicado de identidad. El componente web puede arrancar con la base suspendida.
+
+En alojamiento, la sonda de proceso carece de consultas PostgreSQL. La disponibilidad de las bases se verifica bajo demanda y la admisión reutiliza una plaza caducada de forma transaccional. La configuración de [alojamiento gratuito](HOSTING.md) es independiente de los dos perfiles locales.

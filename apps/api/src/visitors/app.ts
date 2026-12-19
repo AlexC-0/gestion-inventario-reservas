@@ -32,14 +32,16 @@ export async function buildVisitors(config:VisitorConfig,pools:Pool[]) {
   const {cookie}=config;
   if(pools.length!==config.databases.length) throw new Error('Capacidad de visitantes no válida.');
   const verify=()=>Promise.all(pools.map((pool,index)=>verifyVisitorDatabase(pool,config,config.databases[index]!)));
-  await verify();
+  if(!config.lazy) await verify();
   const app=await httpServer([config.origin],true);
   const cookieOptions={httpOnly:true,sameSite:'strict' as const,secure:config.secure,path:'/'};
   const collect=()=>Promise.all(pools.map(pool=>transaction(pool,client=>cycle(client,'expire',config.ttl))));
-  await collect();
-  const timer=setInterval(()=>void collect().catch(()=>console.error('No se pudo liberar una visita caducada.')),30000);
-  timer.unref();
-  app.addHook('onClose',async()=>{clearInterval(timer);});
+  if(!config.lazy) {
+    await collect();
+    const timer=setInterval(()=>void collect().catch(()=>console.error('No se pudo liberar una visita caducada.')),30000);
+    timer.unref();
+    app.addHook('onClose',async()=>{clearInterval(timer);});
+  }
 
   // La búsqueda solo propone una conexión. Tras el bloqueo se vuelve a validar la sesión
   // y el cliente conserva el bloqueo hasta confirmar o revertir la operación completa.
@@ -57,9 +59,13 @@ export async function buildVisitors(config:VisitorConfig,pools:Pool[]) {
     });
   }
   const access:Authorized=(request,work)=>visit(request,false,client=>work(client,request.actor!));
-  app.get('/api/health',async()=>{
-    await verify();
+  app.get('/api/health',{config:config.lazy?{rateLimit:false}:{}},async()=>{
+    if(!config.lazy) await verify();
     return {status:'ok',project:'Inventario y reservas',mode:'demo',duration:config.ttl};
+  });
+  if(config.lazy) app.get('/api/ready',async()=>{
+    await verify();
+    return {status:'ok'};
   });
   app.post('/api/demo/start',{config:limited,schema:{body:empty,querystring:empty}},async(request,reply)=>{
     if(await locate(pools,request,cookie)) return {ok:true};

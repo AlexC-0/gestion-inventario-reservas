@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { visitorConfig } from '../../apps/api/src/visitors/config.js';
+import { visitorConfig, visitorPools } from '../../apps/api/src/visitors/config.js';
+import { databaseUnavailable } from '../../apps/api/src/errors.js';
 import { readPending, savePending, switchVisitor, type ReservationPending } from '../../apps/web/src/reservation-pending.js';
 
 const settings={VISITOR_MODE:'demo',VISITOR_INSTALLATION:'a'.repeat(32),VISITOR_PASSWORD:'b'.repeat(64),
   VISITOR_TTL_SECONDS:'1800',VISITOR_ORIGIN:'http://127.0.0.1:3100'};
+const managed={...settings,VISITOR_PLATFORM:'hosted',VISITOR_ORIGIN:'https://inventario-y-reservas.onrender.com',
+  VISITOR_NEON_HOST:'ep-inventory-example.eu-central-1.aws.neon.tech',VISITOR_PASSWORD:'x'.repeat(36)+'Aa7!',PORT:'10001'};
 
 describe('Configuración y sesiones de visitantes',()=>{
   it('solo permite el perfil solicitado y destinos exclusivos',()=>{
@@ -30,6 +33,34 @@ describe('Configuración y sesiones de visitantes',()=>{
     expect(()=>visitorConfig('demo',{...env,VISITOR_ORIGIN:settings.VISITOR_ORIGIN})).toThrow();
     expect(()=>visitorConfig('demo',{...env,NODE_ENV:'production'})).toThrow();
     expect(visitorConfig('demo',{...env,NODE_ENV:'production',VISITOR_ORIGIN:'https://inventario.alexcobian.com'}).secure).toBe(true);
+  });
+  it('valida certificado y nombre, utiliza el puerto del proveedor y limita las conexiones',async()=>{
+    const config=visitorConfig('demo',managed);
+    expect(config).toMatchObject({port:10001,host:'0.0.0.0',cookie:'__Host-inventory_demo',secure:true,lazy:true,
+      hosted:{endpoint:'ep-inventory-example'}});
+    expect(config.postgres).toMatchObject({host:managed.VISITOR_NEON_HOST,port:5432,enableChannelBinding:true,
+      ssl:{rejectUnauthorized:true,servername:managed.VISITOR_NEON_HOST,minVersion:'TLSv1.2'}});
+    const pools=visitorPools(config);
+    try { for(const pool of pools) expect(pool.idleCount+pool.totalCount).toBe(0); }
+    finally {await Promise.all(pools.map(pool=>pool.end()));}
+    expect(()=>visitorConfig('demo',{...managed,PORT:'80'})).toThrow('Puerto');
+    expect(()=>visitorConfig('demo',{...managed,VISITOR_ORIGIN:settings.VISITOR_ORIGIN})).toThrow('Origen');
+    expect(()=>visitorConfig('demo',{...managed,VISITOR_PASSWORD:settings.VISITOR_PASSWORD})).toThrow('Configuración');
+    const renderEnv={...managed,VISITOR_ORIGIN:'',RENDER:'true',RENDER_EXTERNAL_URL:managed.VISITOR_ORIGIN};
+    expect(visitorConfig('demo',renderEnv).origin).toBe(managed.VISITOR_ORIGIN);
+    expect(()=>visitorConfig('demo',{...renderEnv,RENDER_EXTERNAL_URL:'https://example.invalid'})).toThrow('Origen');
+  });
+  it.each(['127.0.0.1','ep-inventory-example-pooler.eu-central-1.aws.neon.tech','ep-inventory-example.region.neon.tech.invalid',
+    'https://ep-inventory-example.region.neon.tech','ep-inventory-example.region.neon.tech:5432'])(
+    'rechaza el destino administrado %s',host=>{
+      expect(()=>visitorConfig('demo',{...managed,VISITOR_NEON_HOST:host})).toThrow('servidor directo');
+    });
+  it('clasifica interrupciones y agotamiento del tiempo de conexión',()=>{
+    expect(databaseUnavailable(new Error('Connection terminated due to connection timeout'))).toBe(true);
+    expect(databaseUnavailable({code:'57P03'})).toBe(true);
+    expect(databaseUnavailable({code:'08003'})).toBe(true);
+    expect(databaseUnavailable({code:'23505'})).toBe(false);
+    expect(databaseUnavailable({code:'ERR_TLS_CERT_ALTNAME_INVALID'})).toBe(false);
   });
   it.each(['0','59','7201','1.2','abc'])('rechaza duración %s',ttl=>{
     expect(()=>visitorConfig('demo',{...settings,VISITOR_TTL_SECONDS:ttl})).toThrow();

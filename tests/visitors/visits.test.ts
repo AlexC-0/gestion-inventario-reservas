@@ -1,16 +1,16 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ownerPassword } from '../../scripts/visitors/credentials.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { buildVisitors } from '../../apps/api/src/visitors/app.js';
-import { readVisitorConfig, visitorPools } from '../../apps/api/src/visitors/config.js';
+import { readVisitorConfig, visitorConfig, visitorPools } from '../../apps/api/src/visitors/config.js';
 import { verifyVisitorDatabase } from '../../apps/api/src/visitors/identity.js';
 import { assertReconciled, reconcile, reconciliationSummary } from '../../apps/api/src/reconciliation.js';
 import { seedVisitors } from '../../scripts/visitors/migrate.js';
 import type { Product } from '../../apps/api/src/inventory/service.js';
 
-const config=readVisitorConfig('trial');
+const config={...readVisitorConfig('trial'),lazy:false};
 const owners=visitorPools(config,ownerPassword(config)), pools=visitorPools(config), other=visitorPools(config);
 type Server=Awaited<ReturnType<typeof buildVisitors>>;
 type Visit={cookie:string;csrf:string;id:string};
@@ -21,11 +21,11 @@ const write=(v:Visit,path:string,payload:object={},key:string=randomUUID(),serve
   method:'POST',url:'/api/'+path,payload,headers:{origin,cookie:v.cookie,'x-csrf-token':v.csrf,'idempotency-key':key},
 });
 const start=(server=app)=>server.inject({method:'POST',url:'/api/demo/start',payload:{},headers:{origin}});
-async function session(response:Awaited<ReturnType<typeof start>>):Promise<Visit> {
+async function session(response:Awaited<ReturnType<typeof start>>,server=app):Promise<Visit> {
   expect(response.statusCode).toBe(200);
   const cookie=String(response.headers['set-cookie']).split(';')[0]!;
   expect(response.headers['set-cookie']).toMatch(/HttpOnly; SameSite=Strict/);
-  const res=await app.inject({method:'GET',url:'/api/session',headers:{cookie}});
+  const res=await server.inject({method:'GET',url:'/api/session',headers:{cookie}});
   expect(res.statusCode).toBe(200);
   const {csrfToken,user,visit}=res.json();
   expect(user.role).toBe('SALES');
@@ -108,7 +108,7 @@ describe('Plazas de visitantes en PostgreSQL',()=>{
     } finally {await server.close();}
   });
   it('asigna dos plazas entre instancias, limita la tercera y aísla catálogo, libro, claves y reservas',async()=>{
-    const [a,b]=await Promise.all([start(),start(second)]).then(results=>Promise.all(results.map(session)));
+    const [a,b]=await Promise.all([start(),start(second)]).then(results=>Promise.all(results.map(response=>session(response))));
     expect(a!.id).not.toBe(b!.id);
     const full=await start();
     expect(full.statusCode).toBe(503);
@@ -259,5 +259,55 @@ describe('Plazas de visitantes en PostgreSQL',()=>{
     expect(await reservations(next)).toEqual([]);
     expect((await read(b,'session')).statusCode).toBe(200);
     await checkBooks();
+  });
+  it('valida cada nueva conexión alojada antes de prestar su cliente',async()=>{
+    if(config.hosted) {
+      const {rows:[result]}=await pools[0]!.query("SELECT current_setting('neon.endpoint_id') AS endpoint");
+      expect(result.endpoint).toBe(config.hosted.endpoint);
+      return;
+    }
+    const managed=visitorConfig('trial',{VISITOR_PLATFORM:'hosted',VISITOR_MODE:'trial',
+      VISITOR_NEON_HOST:'ep-inventory-example.eu-central-1.aws.neon.tech',VISITOR_INSTALLATION:config.installation,
+      VISITOR_PASSWORD:'x'.repeat(36)+'Aa7!',VISITOR_ORIGIN:'https://demo.example.invalid',VISITOR_TTL_SECONDS:'1800'});
+    // El servidor independiente local comparte nombres y marcadores, pero carece del endpoint administrado.
+    const guarded=visitorPools({...managed,postgres:config.postgres,password:config.password});
+    try {
+      await expect(guarded[0]!.query('SELECT current_user')).rejects.toThrow('Destino');
+      expect(guarded[0]!.totalCount).toBe(0);
+    } finally {await Promise.all(guarded.map(pool=>pool.end()));}
+  });
+  it('arranca sin consultar datos y recupera una reserva tras un fallo de disponibilidad',async()=>{
+    const probe=vi.spyOn(other[0]!,'query');
+    let lazy:Server|undefined;
+    try {
+      lazy=await buildVisitors({...config,lazy:true},other);
+      expect((await lazy.inject('/api/health')).statusCode).toBe(200);
+      expect(probe).not.toHaveBeenCalled();
+      const a=await session(await start(lazy),lazy),b=await session(await start(lazy),lazy);
+      const product=(await catalog(a))[0]!,key=randomUUID(),order=body(line(product,3));
+      const created=await write(a,'reservations',order,key,lazy);
+      expect(created.statusCode).toBe(201);
+      probe.mockRejectedValueOnce(Object.assign(new Error('Servicio suspendido'),{code:'57P03'}));
+      const interrupted=await write(a,'reservations',order,key,lazy);
+      expect(interrupted.statusCode).toBe(503);
+      expect(interrupted.json().error.code).toBe('DATABASE_UNAVAILABLE');
+      const retained=await write(a,'reservations',order,key,lazy);
+      expect(retained.headers['idempotency-replayed']).toBe('true');
+      expect(retained.json().id).toBe(created.json().id);
+      expect(await stock(a)).toMatchObject(held);
+      expect(await stock(b)).toMatchObject(initial);
+      expect((await lazy.inject('/api/ready')).statusCode).toBe(200);
+      await owners[0]!.query("UPDATE p12.sessions SET expires_at=clock_timestamp()-interval '1 second'");
+      expect((await read(a,'session',lazy)).statusCode).toBe(401);
+      expect((await pools[0]!.query('SELECT FROM p12.sessions')).rowCount).toBe(1);
+      const response=await start(lazy);
+      expect(response.statusCode).toBe(200);
+      const next=await session(response,lazy);
+      expect(next.id).not.toBe(a.id);
+      expect(await stock(next)).toMatchObject(initial);
+      expect(await reservations(next)).toEqual([]);
+      expect((await read(b,'session',lazy)).statusCode).toBe(200);
+      await checkBooks();
+    } finally {probe.mockRestore();await lazy?.close();}
   });
 });

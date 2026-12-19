@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: inventario-y-reservas
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: "off"
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VISITOR_PLATFORM
+        value: hosted
+      - key: VISITOR_MODE
+        value: demo
+      - key: VISITOR_TTL_SECONDS
+        value: "1800"
+      - key: VISITOR_NEON_HOST
+        sync: false
+      - key: VISITOR_INSTALLATION
+        sync: false
+      - key: VISITOR_PASSWORD
+        sync: false

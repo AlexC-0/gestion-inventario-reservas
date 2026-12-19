@@ -10,6 +10,7 @@ export async function transaction<T>(pool: Database, action: (client: PoolClient
   if ('release' in pool) return action(pool);
   for (let attempt=0; ; attempt++) {
     const client = await pool.connect();
+    let discard=false;
     try {
       await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
       await client.query("SET LOCAL lock_timeout='3s'");
@@ -17,9 +18,10 @@ export async function transaction<T>(pool: Database, action: (client: PoolClient
       await client.query('COMMIT');
       return result;
     } catch (error) {
-      await client.query('ROLLBACK');
+      try { await client.query('ROLLBACK'); }
+      catch { discard=true; throw error; }
       if (attempt<2 && ['40P01','40001'].includes(pgCode(error) ?? '')) continue;
       throw error;
-    } finally { client.release(); }
+    } finally { client.release(discard); }
   }
 }

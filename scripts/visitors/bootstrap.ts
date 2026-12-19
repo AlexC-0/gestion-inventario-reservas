@@ -4,8 +4,8 @@ import { parseEnv } from 'node:util';
 import { visitorPools, type VisitorConfig } from '../../apps/api/src/visitors/config.js';
 import { serverParameters, serverPredicate, verifyDestination, verifyVisitorDatabase } from '../../apps/api/src/visitors/identity.js';
 
-async function checkExisting(config:VisitorConfig, ownerPassword:string, databases:string[]) {
-  const owners=visitorPools(config,ownerPassword),runtime=visitorPools(config);
+export async function checkExisting(config:VisitorConfig, ownerPassword:string, databases:string[]) {
+  const owners=visitorPools(config,ownerPassword),runtime=visitorPools(config,undefined,false);
   try {
     for(const database of databases) {
       const index=config.databases.indexOf(database);
@@ -25,6 +25,7 @@ async function checkExisting(config:VisitorConfig, ownerPassword:string, databas
 }
 
 export async function provision(config:VisitorConfig, ownerPassword:string) {
+  if(config.hosted) throw new Error('El aprovisionamiento local exige un clúster local.');
   const password=config.container?readFileSync('/run/secrets/bootstrap','utf8').trim()
     :parseEnv(readFileSync('.env','utf8')).P12_BOOTSTRAP_PASSWORD;
   if(!password || (config.container && !/^[a-f0-9]{64}$/.test(password)))
