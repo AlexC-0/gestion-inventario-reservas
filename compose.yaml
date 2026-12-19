@@ -1,0 +1,121 @@
+name: inventory-visitors-${INVENTORY_PROFILE:?}
+
+x-logs: &logs
+  driver: local
+  options:
+    max-size: "5m"
+    max-file: "3"
+
+x-application: &application
+  environment:
+    VISITOR_PLATFORM: compose
+    VISITOR_MODE: ${INVENTORY_PROFILE:?}
+    VISITOR_ORIGIN: ${INVENTORY_ORIGIN:?}
+    VISITOR_TTL_SECONDS: ${INVENTORY_TTL_SECONDS:?}
+    NODE_ENV: ${INVENTORY_ENV:?}
+  networks: [storage]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+  cpus: 1
+  mem_limit: 384m
+  pids_limit: 96
+  logging: *logs
+
+services:
+  database:
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+    command: ["postgres", "-c", "cluster_name=inventory-${INVENTORY_PROFILE:?}", "-c", "max_connections=40", "-c", "shared_buffers=64MB"]
+    environment:
+      POSTGRES_USER: inventory_bootstrap
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+    secrets: [bootstrap, identity]
+    volumes:
+      - data:/var/lib/postgresql
+      - ./containers/identity.sql:/docker-entrypoint-initdb.d/identity.sql:ro
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "inventory_bootstrap", "-d", "postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+    restart: on-failure:3
+    stop_grace_period: 30s
+    shm_size: 128m
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 96
+    logging: *logs
+
+  prepare:
+    <<: *application
+    build:
+      context: .
+      target: prepare
+    command: ["prepare", "${INVENTORY_PROFILE:?}"]
+    depends_on:
+      database:
+        condition: service_healthy
+    secrets: [bootstrap, owner, runtime, identity]
+
+  web:
+    <<: *application
+    build:
+      context: .
+      target: web
+    depends_on:
+      database:
+        condition: service_healthy
+      prepare:
+        condition: service_completed_successfully
+    secrets: [runtime, identity]
+    networks: [storage, front]
+    ports:
+      - "127.0.0.1:${INVENTORY_PORT:?}:${INVENTORY_PORT:?}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${INVENTORY_PORT:?}/api/health').then(async r=>{if(!r.ok || (await r.json()).status!=='ok')process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: on-failure:3
+
+  tests:
+    <<: *application
+    profiles: [test]
+    build:
+      context: .
+      target: tests
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+    secrets: [owner, runtime, identity]
+    read_only: false
+    tmpfs:
+      - /var/lib/postgresql:size=16m,mode=1777
+      - /tmp:size=512m,mode=1777
+    mem_limit: 2g
+    pids_limit: 256
+    cpus: 2
+
+networks:
+  storage:
+    internal: true
+  front: {}
+
+volumes:
+  data: {}
+
+secrets:
+  bootstrap:
+    file: ./.local/containers/${INVENTORY_PROFILE:?}/bootstrap
+  owner:
+    file: ./.local/containers/${INVENTORY_PROFILE:?}/owner
+  runtime:
+    file: ./.local/containers/${INVENTORY_PROFILE:?}/runtime
+  identity:
+    file: ./.local/containers/${INVENTORY_PROFILE:?}/identity

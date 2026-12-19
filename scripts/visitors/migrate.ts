@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { VisitorConfig } from '../../apps/api/src/visitors/config.js';
-import { verifyDestination, verifyVisitorDatabase } from '../../apps/api/src/visitors/identity.js';
+import { serverPredicate, verifyDestination, verifyVisitorDatabase } from '../../apps/api/src/visitors/identity.js';
 import { createProductWithInitialMovement } from '../../apps/api/src/inventory/service.js';
 import { transaction } from '../../apps/api/src/db.js';
 
@@ -28,7 +28,11 @@ export async function migrateVisitors(pool:Pool, config:VisitorConfig, database:
   await transaction(pool,async client=>{
     await client.query('SELECT pg_advisory_xact_lock(64310,1)');
     const oid=await verifyDestination(client,config,database,true);
-    const cycle=readFileSync('apps/api/visitor-migrations/1797724801000_cycle.sql','utf8').replaceAll('visitor_runtime',config.runtime);
+    const schema=domainSchema();
+    const cycle=`CREATE OR REPLACE FUNCTION visitor.server_matches(text,text) RETURNS boolean
+      LANGUAGE sql STABLE SET search_path=pg_catalog,pg_temp AS $$ SELECT ${serverPredicate(config)} $$;
+      REVOKE ALL ON FUNCTION visitor.server_matches(text,text) FROM PUBLIC;
+      `+readFileSync('apps/api/visitor-migrations/1797724801000_cycle.sql','utf8').replaceAll('visitor_runtime',config.runtime);
     if((await client.query("SELECT to_regclass('p12.resource_identity') AS id")).rows[0].id) {
       await verifyVisitorDatabase(client,config,database,true,false);
       await client.query(cycle);
@@ -39,7 +43,7 @@ export async function migrateVisitors(pool:Pool, config:VisitorConfig, database:
           UNION ALL SELECT FROM pg_class WHERE relnamespace='public'::regnamespace`)).rowCount)
       throw new Error('La base de visitantes ya contiene objetos sin identificar.');
     await client.query('REVOKE ALL ON SCHEMA public FROM PUBLIC; CREATE SCHEMA p12;');
-    await client.query(domainSchema());
+    await client.query(schema);
     const sql=readFileSync('apps/api/visitor-migrations/1797724800000_visitors.sql','utf8');
     await client.query(sql.replaceAll('visitor_runtime',config.runtime));
     await client.query(cycle);

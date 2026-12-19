@@ -63,3 +63,11 @@ Los resultados concretos están en [ACCEPTANCE](ACCEPTANCE.md) y [STATUS](STATUS
 La demostración tiene dos bases de datos preasignadas. El esquema, las claves externas, los servicios y la conciliación existentes pueden utilizarse sin agregar un identificador de visitante a cada tabla ni reescribir las consultas en tiempo de ejecución. El límite fijo acota las conexiones y la capacidad del servidor. El coste es aplicar el mismo esquema a cada plaza.
 
 La cookie opaca permite localizar una sesión. El servidor vuelve a verificarla dentro de la transacción que lee o modifica los datos. El bloqueo compartido de la visita admite operaciones concurrentes, y el exclusivo serializa asignación, reinicio y liberación entre procesos. La [guía de demostración](DEMONSTRATION.md) describe permisos, restauración y límites.
+
+## Contenedores de la demostración
+
+Compose instala PostgreSQL 18 en un volumen propio por entorno y publica únicamente Fastify en el enlace local. Fastify conserva un mismo origen para API y web. La imagen multietapa copia los artefactos compilados y las dependencias de ejecución. La tarea de preparación concentra la creación de recursos, la verificación de integridad de las migraciones y la carga repetible.
+
+El clúster establece su marcador durante la inicialización del volumen. En Compose, las verificaciones de conexión y la restauración comprueban PostgreSQL 18, direcciones privadas, puerto, finalidad y marcador. El aprovisionamiento añade la comprobación de directorio. El contrato de Windows conserva su conexión y sus comprobaciones originales. La revisión de ambas bases precede a la creación de recursos si ya existen destinos de la instalación.
+
+El proyecto de pruebas utiliza su propio volumen y un clúster efímero adicional para la regresión ordinaria. La configuración de alojamiento exige un origen HTTPS con cookie Secure y un proxy en el equipo que pueda conectar al puerto local. La [guía de contenedores](CONTAINERS.md) recoge los comandos y requisitos operativos.

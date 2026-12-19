@@ -1,15 +1,21 @@
 import { afterAll,describe,expect,it } from 'vitest';
-import { mkdirSync,mkdtempSync,readFileSync,writeFileSync,unlinkSync } from 'node:fs';
-import { dirname,join,resolve } from 'node:path';
+import { existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,unlinkSync } from 'node:fs';
+import { dirname,join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { reviewFile } from '../../scripts/review.mjs';
 mkdirSync('.local/review-tests',{recursive:true});
 const root=mkdtempSync('.local/review-tests/run-');
 const probe='review-probe-'+randomUUID()+'.txt';
-const npmCli=resolve(process.execPath,'../node_modules/npm/bin/npm-cli.js');
+const npmCli=process.env.npm_execpath;
 const privateName=['Cham'+'ba','Dia'+'ria'].join(' ');
-function runReview(){return spawnSync(process.execPath,[npmCli,'run','review'],{encoding:'utf8',windowsHide:true,timeout:10000});}
+function runReview(){
+ const options={encoding:'utf8',windowsHide:true,timeout:10000};
+ if(npmCli && existsSync(npmCli))return spawnSync(process.execPath,[npmCli,'run','review'],options);
+ return process.platform==='win32'
+   ?spawnSync('cmd.exe',['/d','/c','npm.cmd','run','review'],options)
+   :spawnSync('npm',['run','review'],options);
+}
 afterAll(()=>{try{unlinkSync(probe);}catch(error){if(error.code!=='ENOENT')throw error;}});
 function inspect(path,content){
  const file=join(root,randomUUID(),path);mkdirSync(dirname(file),{recursive:true});

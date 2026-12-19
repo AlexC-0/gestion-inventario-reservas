@@ -16,7 +16,7 @@ BEGIN
     AND NOT EXISTS (SELECT FROM pg_namespace n WHERE n.nspname IN ('p12','visitor') AND n.nspowner<>r.oid)
     AND NOT EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                     WHERE n.nspname IN ('p12','visitor') AND c.relkind='r' AND c.relowner<>r.oid)
-    AND inet_server_port()=55432 AND inet_server_addr()='127.0.0.1'::inet
+    AND visitor.server_matches(i.purpose,i.installation)
   INTO STRICT allowed
   FROM p12.resource_identity i CROSS JOIN pg_database d CROSS JOIN pg_roles r
   WHERE d.datname=current_database() AND r.rolname=current_user;

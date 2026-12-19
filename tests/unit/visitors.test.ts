@@ -15,6 +15,22 @@ describe('Configuración y sesiones de visitantes',()=>{
     expect(local.secure).toBe(false);
     expect(visitorConfig('demo',{...settings,VISITOR_ORIGIN:'https://demo.example.invalid'}).secure).toBe(true);
   });
+  it('separa redes, cookies y orígenes, y exige HTTPS en producción',()=>{
+    const local=visitorConfig('demo',settings);
+    expect(local.postgres).toEqual({host:'127.0.0.1',port:55432});
+    expect(local.host).toBe('127.0.0.1');
+    expect(local.cookie).toBe('inventory_visit');
+    const env={...settings,VISITOR_PLATFORM:'compose',VISITOR_ORIGIN:'http://127.0.0.1:3200'};
+    const demo=visitorConfig('demo',env);
+    expect(demo.postgres).toEqual({host:'database',port:5432});
+    expect(demo.cookie).not.toBe(local.cookie);
+    const trial=visitorConfig('trial',{...env,VISITOR_MODE:'trial',VISITOR_ORIGIN:'http://127.0.0.1:3201'});
+    expect(trial.cookie).not.toBe(demo.cookie);
+    expect(()=>visitorConfig('demo',{...env,VISITOR_PLATFORM:'other'})).toThrow();
+    expect(()=>visitorConfig('demo',{...env,VISITOR_ORIGIN:settings.VISITOR_ORIGIN})).toThrow();
+    expect(()=>visitorConfig('demo',{...env,NODE_ENV:'production'})).toThrow();
+    expect(visitorConfig('demo',{...env,NODE_ENV:'production',VISITOR_ORIGIN:'https://inventario.alexcobian.com'}).secure).toBe(true);
+  });
   it.each(['0','59','7201','1.2','abc'])('rechaza duración %s',ttl=>{
     expect(()=>visitorConfig('demo',{...settings,VISITOR_TTL_SECONDS:ttl})).toThrow();
   });

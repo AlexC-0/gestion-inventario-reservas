@@ -9,12 +9,11 @@ import { reservationRoutes } from '../reservations/routes.js';
 import type { VisitorConfig } from './config.js';
 import { verifyVisitorDatabase } from './identity.js';
 
-const cookie='inventory_visit';
 const expired=()=>new AppError(401,'SESSION_REQUIRED','La visita ha finalizado. Inicia otra demostración.');
 const limited={rateLimit:{max:10,timeWindow:'1 minute'}};
 const empty={type:'object',additionalProperties:false,properties:{}};
 
-async function locate(pools:Pool[], request:FastifyRequest) {
+async function locate(pools:Pool[], request:FastifyRequest, cookie:string) {
   const raw=request.cookies[cookie];
   if(!raw || !/^[A-Za-z0-9_-]{43}$/.test(raw)) return;
   for(const pool of pools) {
@@ -30,6 +29,7 @@ async function cycle(client:PoolClient, action:'start'|'reset'|'end'|'expire', t
 }
 
 export async function buildVisitors(config:VisitorConfig,pools:Pool[]) {
+  const {cookie}=config;
   if(pools.length!==config.databases.length) throw new Error('Capacidad de visitantes no válida.');
   const verify=()=>Promise.all(pools.map((pool,index)=>verifyVisitorDatabase(pool,config,config.databases[index]!)));
   await verify();
@@ -44,7 +44,7 @@ export async function buildVisitors(config:VisitorConfig,pools:Pool[]) {
   // La búsqueda solo propone una conexión. Tras el bloqueo se vuelve a validar la sesión
   // y el cliente conserva el bloqueo hasta confirmar o revertir la operación completa.
   async function visit<T>(request:FastifyRequest,exclusive:boolean,work:(client:PoolClient)=>Promise<T>) {
-    const pool=await locate(pools,request);
+    const pool=await locate(pools,request,cookie);
     if(!pool) throw expired();
     return transaction(pool,async client=>{
       await client.query(exclusive?'SELECT pg_advisory_xact_lock(64310,1)':'SELECT pg_advisory_xact_lock_shared(64310,1)');
@@ -62,7 +62,7 @@ export async function buildVisitors(config:VisitorConfig,pools:Pool[]) {
     return {status:'ok',project:'Inventario y reservas',mode:'demo',duration:config.ttl};
   });
   app.post('/api/demo/start',{config:limited,schema:{body:empty,querystring:empty}},async(request,reply)=>{
-    if(await locate(pools,request)) return {ok:true};
+    if(await locate(pools,request,cookie)) return {ok:true};
     const raw=token();
     for(const pool of pools) {
       if(await transaction(pool,client=>cycle(client,'start',config.ttl,undefined,raw))) {

@@ -3,18 +3,35 @@ import type { VisitorConfig } from './config.js';
 
 type Connection = Pool | PoolClient;
 
+// La conexión y la función de restauración aplican el mismo predicado.
+// En Compose los parámetros son la finalidad y el identificador de instalación.
+export function serverPredicate(config:VisitorConfig) {
+  if(!config.container) return "inet_server_port()=55432 AND inet_server_addr()='127.0.0.1'::inet";
+  return `inet_server_port()=5432 AND current_setting('server_version_num')::integer / 10000=18
+    AND inet_server_addr() <<= ANY(ARRAY['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']::inet[])
+    AND inet_client_addr() <<= ANY(ARRAY['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16']::inet[])
+    AND current_setting('cluster_name')='inventory-'||$1::text
+    AND EXISTS (SELECT FROM pg_database cluster_db WHERE cluster_db.datname='postgres'
+      AND pg_get_userbyid(cluster_db.datdba)='inventory_bootstrap'
+      AND shobj_description(cluster_db.oid,'pg_database')='inventory:compose:'||$1::text||':'||$2::text)`;
+}
+
+export function serverParameters(config:VisitorConfig) {
+  return config.container?[config.purpose,config.installation]:[];
+}
+
 export async function verifyDestination(db:Connection, config:VisitorConfig, database:string, owner=false) {
   const {rows:[row]}=await db.query(`
     SELECT d.datname, d.oid, pg_get_userbyid(d.datdba) AS owner, current_user AS actor,
       shobj_description(d.oid,'pg_database') AS marker,
       shobj_description(r.oid,'pg_authid') AS role_marker,
-      inet_server_addr()='127.0.0.1'::inet AS local, inet_server_port() AS port,
+      (${serverPredicate(config)}) AS authorized_server,
       r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls
       OR EXISTS(SELECT FROM pg_auth_members WHERE member=r.oid) AS privileged,
       has_database_privilege(d.oid,'CREATE,TEMP') AS can_create
     FROM pg_database d JOIN pg_roles r ON r.rolname=session_user
-    WHERE d.datname=current_database() AND session_user=current_user`);
-  if(!row || !row.local || row.port!==55432 ||
+    WHERE d.datname=current_database() AND session_user=current_user`,serverParameters(config));
+  if(!row || !row.authorized_server ||
      !config.databases.includes(database) || row.datname!==database || row.owner!==config.owner ||
      row.actor!==(owner?config.owner:config.runtime) || row.marker!==config.marker ||
      row.role_marker!==config.marker || row.privileged || (!owner && row.can_create))

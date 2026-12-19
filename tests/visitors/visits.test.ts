@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseEnv } from 'node:util';
+import { ownerPassword } from '../../scripts/visitors/credentials.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { buildVisitors } from '../../apps/api/src/visitors/app.js';
@@ -11,9 +11,7 @@ import { seedVisitors } from '../../scripts/visitors/migrate.js';
 import type { Product } from '../../apps/api/src/inventory/service.js';
 
 const config=readVisitorConfig('trial');
-const ownerPassword=parseEnv(readFileSync('.local/visitors/trial.owner.env','utf8')).VISITOR_OWNER_PASSWORD;
-if(!ownerPassword) throw new Error('Falta el perfil de pruebas.');
-const owners=visitorPools(config,ownerPassword), pools=visitorPools(config), other=visitorPools(config);
+const owners=visitorPools(config,ownerPassword(config)), pools=visitorPools(config), other=visitorPools(config);
 type Server=Awaited<ReturnType<typeof buildVisitors>>;
 type Visit={cookie:string;csrf:string;id:string};
 let app:Server, second:Server;
@@ -79,9 +77,17 @@ describe('Plazas de visitantes en PostgreSQL',()=>{
   it('detiene el arranque cruzado y rechaza restaurar con un marcador incoherente',async()=>{
     await expect(buildVisitors(config,[...pools].reverse())).rejects.toThrow('Destino');
     await expect(buildVisitors(config,owners)).rejects.toThrow('Destino');
+    const installation=randomUUID().replaceAll('-','');
+    const otherCluster={...config,installation,marker:'inventory:trial:'+installation};
+    await expect(verifyVisitorDatabase(pools[0]!,otherCluster,config.databases[0]!)).rejects.toThrow('Destino');
     const client=await owners[0]!.connect();
     try {
       await client.query('BEGIN');
+      if(config.container) {
+        const {rows:[result]}=await client.query("SELECT visitor.server_matches('trial',$1) AS valid, visitor.server_matches('trial',$2) AS foreign_cluster",
+          [config.installation,installation]);
+        expect(result).toEqual({valid:true,foreign_cluster:false});
+      }
       await client.query("UPDATE p12.resource_identity SET installation='invalida'");
       await expect(client.query("SELECT visitor.cycle('restore',NULL,NULL,NULL,NULL)")).rejects.toThrow('Escenario no autorizado');
     } finally {await client.query('ROLLBACK');client.release();}

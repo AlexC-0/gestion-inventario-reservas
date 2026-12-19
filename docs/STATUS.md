@@ -1,5 +1,28 @@
 # Estado de inventario y reservas
 
+## Demostración en contenedores Linux · 19 de diciembre de 2026
+
+La [guía de contenedores](CONTAINERS.md) documenta la construcción y operación. Se comprobó Docker 29.10.1 y Compose 5.8.1 con un motor Linux x86_64. La demostración se construyó sin caché con Node 24.13.0 y npm 11.6.2 sobre el archivo de bloqueo. PostgreSQL 18.7 inició un volumen nuevo. La preparación finalizó correctamente antes de que Fastify publicara la aplicación en 3200.
+
+| Comprobación ejecutada | Resultado |
+| --- | --- |
+| Windows · `npm run verify` | 48 pruebas unitarias, compilación y revisión correctas. La demostración previa en 3100 respondió con HTTP 200 |
+| Linux · `npm run verify` | 48 pruebas unitarias, compilación y revisión correctas. La imagen de ejecución se compiló en modo optimizado |
+| Linux · `npm run test:demo` | 9 escenarios correctos con PostgreSQL 18.7. Dos visitas aisladas y una tercera rechazada. Origen, CSRF, permisos, límites, caducidad y restauración comprobados. El marcador ajeno se rechaza en la verificación de conexión y en la comprobación SQL |
+| Linux · `npm run test:integration -- tests/integration/ordinary.test.ts` | Una regresión correcta en un clúster efímero. Tres migraciones, tres roles, permisos, salida y conciliación |
+| Linux · Operaciones de visitantes | Saldos 10/0/10, 10/3/7 y 7/0/7. La cancelación repuso 10/0/10. Cantidad excesiva y multilínea inválida rechazadas. Las reservas concurrentes de siete devolvieron 201 y 409. Confirmación repetida sin segunda salida |
+| Linux · `node containers/persistence.mjs` | El aprovisionamiento rechazó una identidad ajena mientras había actividad. Dos sesiones y una reserva conservaron identidad, cantidades y respuesta idempotente al repetir la preparación, reiniciar la web, interrumpirla y recrear los contenedores con el mismo volumen. Restauración aislada y conciliación final correctas |
+| Linux · Imagen e instalación | Web como usuario `node`, puerto publicado en 127.0.0.1. PostgreSQL en red interna sin puerto publicado. Se buscaron los secretos locales en diez capas de la imagen, metadatos y registros. Coincidieron 25 archivos compilados con Windows usando LF |
+| Linux · Conciliación de ambas instalaciones | Seis productos y cero diferencias por plaza en la demostración y en pruebas |
+
+Una lectura de `docker stats --no-stream` durante las sondas registró 59,83 MiB y 19,10 % de CPU para la web y 71,61 MiB y 4,15 % de CPU para PostgreSQL. Son valores puntuales. La imagen web ocupó 363 323 346 bytes según `docker image inspect`. El manifiesto local `.local/containers/web.sha256` registra el SHA-256 de los bytes de cada uno de los 25 artefactos de ejecución, con rutas relativas. El propio manifiesto UTF-8 sin BOM, con LF y salto final, dio `e43477865c0b7025c70fecf4e07a29766bd5555d1dd762a4c33045ad99890897`.
+
+### Ensayos y comprobaciones pendientes
+
+El primer servicio de pruebas compiló con el entorno de pruebas heredado. Se retiró esa variable del entorno de la batería para aplicar el modo optimizado de Vite. La batería final completó la compilación optimizada y obtuvo los resultados recogidos en la tabla. La primera consulta directa del directorio de datos solicitó autenticación. La consulta autenticada con el secreto montado confirmó la ruta de PostgreSQL 18.
+
+Quedan pendientes las verificaciones en el futuro servidor, TLS real, proxy, límites bajo carga pública y restauración de respaldo. Se conserva el alcance de la matriz y del cierre técnico originales.
+
 ## Demostración de visitantes · 19 de diciembre de 2026
 
 El acceso temporal funciona en un proceso local independiente. Las dos plazas cuentan con catálogo, reservas, movimientos y sesión propios. La [guía de demostración](DEMONSTRATION.md) recoge los comandos, pruebas, resultados y límites de esta ampliación. La matriz y los recibos de cierre corresponden a la V1.

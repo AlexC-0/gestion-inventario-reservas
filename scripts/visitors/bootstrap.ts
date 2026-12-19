@@ -1,18 +1,44 @@
 import pg from 'pg';
 import { readFileSync, realpathSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import type { VisitorConfig } from '../../apps/api/src/visitors/config.js';
+import { visitorPools, type VisitorConfig } from '../../apps/api/src/visitors/config.js';
+import { serverParameters, serverPredicate, verifyDestination, verifyVisitorDatabase } from '../../apps/api/src/visitors/identity.js';
+
+async function checkExisting(config:VisitorConfig, ownerPassword:string, databases:string[]) {
+  const owners=visitorPools(config,ownerPassword),runtime=visitorPools(config);
+  try {
+    for(const database of databases) {
+      const index=config.databases.indexOf(database);
+      const pool=owners[index]!, web=runtime[index]!;
+      await verifyDestination(pool,config,database,true);
+      await verifyDestination(web,config,database);
+      if((await pool.query("SELECT to_regclass('p12.resource_identity') AS id")).rows[0].id) {
+        await verifyVisitorDatabase(pool,config,database,true,false);
+        await verifyVisitorDatabase(web,config,database,false,false);
+      } else if((await pool.query(`SELECT FROM pg_namespace WHERE nspname NOT LIKE 'pg_%'
+              AND nspname NOT IN ('information_schema','public')
+              UNION ALL SELECT FROM pg_class WHERE relnamespace='public'::regnamespace`)).rowCount) {
+        throw new Error('Base de visitantes sin identidad reconocida.');
+      }
+    }
+  } finally {await Promise.all([...owners,...runtime].map(pool=>pool.end()));}
+}
 
 export async function provision(config:VisitorConfig, ownerPassword:string) {
-  const password=parseEnv(readFileSync('.env','utf8')).P12_BOOTSTRAP_PASSWORD;
-  if(!password) throw new Error('Falta el acceso local de aprovisionamiento.');
-  const client=new pg.Client({host:'127.0.0.1',port:55432,user:'p12_bootstrap',database:'postgres',password});
+  const password=config.container?readFileSync('/run/secrets/bootstrap','utf8').trim()
+    :parseEnv(readFileSync('.env','utf8')).P12_BOOTSTRAP_PASSWORD;
+  if(!password || (config.container && !/^[a-f0-9]{64}$/.test(password)))
+    throw new Error('Falta el acceso de aprovisionamiento.');
+  if(!/^[a-f0-9]{64}$/.test(ownerPassword) || new Set([password,ownerPassword,config.password]).size!==3)
+    throw new Error('Credenciales de visitantes no válidas o repetidas.');
+  const user=config.container?'inventory_bootstrap':'p12_bootstrap';
+  const client=new pg.Client({...config.postgres,user,database:'postgres',password,connectionTimeoutMillis:5000,statement_timeout:30000});
   await client.connect();
   try {
-    const {rows:[id]}=await client.query(`SELECT current_user,inet_server_port() AS port,
-        current_setting('data_directory') AS directory,inet_server_addr()='127.0.0.1'::inet AS local`);
-    if(id.current_user!=='p12_bootstrap' || id.port!==55432 || !id.local ||
-       realpathSync(id.directory)!==realpathSync('.local/pgdata'))
+    const {rows:[id]}=await client.query(`SELECT current_user,current_database() AS database,
+        current_setting('data_directory') AS directory,(${serverPredicate(config)}) AS authorized_server`,serverParameters(config));
+    if(id.current_user!==user || id.database!=='postgres' || !id.authorized_server ||
+       (config.container?id.directory!=='/var/lib/postgresql/18/docker':realpathSync(id.directory)!==realpathSync('.local/pgdata')))
       throw new Error('Clúster de inventario no reconocido.');
     await client.query('SELECT pg_advisory_lock(64310,2)');
     const roles=[config.owner,config.runtime];
@@ -25,12 +51,19 @@ export async function provision(config:VisitorConfig, ownerPassword:string) {
     if(existing.rows.some(r=>r.marker!==config.marker || r.unsafe) ||
        databases.rows.some(d=>d.owner!==config.owner || d.marker!==config.marker))
       throw new Error('Destino ya ocupado o sin identidad de visitantes. Se conserva.');
-    // Nombres fijos del perfil y secretos hexadecimales. Ninguna entrada HTTP llega al DDL.
+    await checkExisting(config,ownerPassword,databases.rows.map(d=>d.datname));
+    // Los secretos viajan como parámetros y solo existen en esta transacción.
     for(const role of roles) {
       if(existing.rows.some(r=>r.rolname===role)) continue;
       const secret=role===config.owner?ownerPassword:config.password;
       await client.query('BEGIN');
-      await client.query(`CREATE ROLE ${role} LOGIN PASSWORD '${secret}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`);
+      await client.query('SET LOCAL log_parameter_max_length=0; SET LOCAL log_parameter_max_length_on_error=0');
+      await client.query("SELECT set_config('inventory.role_password',$1,true)",[secret]);
+      await client.query(`DO $$ BEGIN
+        EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS',
+                       '${role}',current_setting('inventory.role_password'));
+        EXCEPTION WHEN OTHERS THEN RAISE EXCEPTION 'No se pudo crear el rol de visitantes';
+      END $$`);
       await client.query(`COMMENT ON ROLE ${role} IS '${config.marker}'`);
       await client.query('COMMIT');
     }

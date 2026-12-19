@@ -48,4 +48,5 @@
 - Las pruebas de carga usan esquemas propios aislados en p12_test, con SQL y roles reales y sin modificar el esquema operativo ni sus datos. Conservar los fixtures y separar los ensayos fallidos de la validación final.
 - Los recibos JSON originales son inmutables. Las guías narrativas tienen rutas funcionales; las rutas antiguas del inventario de hashes siguen identificando el commit histórico. Guardar verificaciones nuevas separadas del cierre.
 - Los títulos de cambios y las salidas usan nombres del dominio, sin numeraciones de entregas ni atribuciones personales.
+- Aplicar Conventional Commits sin ámbito. Elegir el prefijo en minúsculas según el cambio principal y escribir el título funcional en español con verbo en infinitivo tras los dos puntos y un espacio. Describir el efecto del cambio en español.
 - El detector revisa archivos propios nuevos y existentes, incluidos nombres y evidencias. Las excepciones se limitan a identificadores técnicos concretos en sus consumidores, anclajes de la ventana autorizada y recibos originales comprobados por bytes; no excluir carpetas completas.

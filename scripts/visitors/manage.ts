@@ -1,4 +1,4 @@
-import { parseEnv } from 'node:util';
+import { ownerPassword } from './credentials.js';
 import { readFileSync } from 'node:fs';
 import { readVisitorConfig, visitorPools } from '../../apps/api/src/visitors/config.js';
 import { verifyVisitorDatabase } from '../../apps/api/src/visitors/identity.js';
@@ -11,8 +11,7 @@ async function main() {
   if(purpose!=='demo' && purpose!=='trial') throw new Error('Finalidad no válida.');
   const config=readVisitorConfig(purpose);
   const check=action==='check';
-  const password=check?undefined:parseEnv(readFileSync('.local/visitors/'+purpose+'.owner.env','utf8')).VISITOR_OWNER_PASSWORD;
-  if(!check && (!password || !/^[0-9a-f]{64}$/.test(password))) throw new Error('Configuración de migración inválida.');
+  const password=check?undefined:ownerPassword(config);
   if(action==='restore' && (!target || !config.databases.includes(target))) throw new Error('Indica una base de demostración exacta.');
   if(action==='bootstrap' || action==='prepare') await provision(config,password!);
   const pools=visitorPools(config,password);

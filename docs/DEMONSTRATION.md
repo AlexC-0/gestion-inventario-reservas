@@ -1,6 +1,6 @@
 # Demostración de inventario y reservas
 
-Un equipo de almacén y ventas puede preparar un pedido sin comprometer dos veces las mismas unidades. La demostración permite probar esa decisión con datos ficticios, sin cuenta personal. Es una ampliación local independiente del [cierre de la V1](CLOSURE.md).
+Un equipo de almacén y ventas puede preparar un pedido sin comprometer dos veces las mismas unidades. La demostración permite probar esa decisión con datos ficticios, sin cuenta personal. Esta guía describe el entorno Windows en 3100 y conserva los resultados de esa validación. La [guía de contenedores Linux](CONTAINERS.md) describe la instalación independiente en 3200. La demostración se mantiene separada del [cierre técnico de la V1](CLOSURE.md).
 
 ## Probar una reserva
 
@@ -134,4 +134,4 @@ El primer arranque restringido de PostgreSQL falló con el código 87 de Windows
 
 Quedan pendientes la revisión visual en dispositivos reales, el foco nativo de los diálogos y la interacción completa por teclado en una ventana autorizada. En esta revisión se ejecutó una regresión ordinaria específica. La batería histórica completa y la instalación limpia no se repitieron. La [matriz de aceptación](ACCEPTANCE.md), los recibos y el [acta de cierre](CLOSURE.md) mantienen su alcance original.
 
-Solo se ha comprobado el entorno local de Windows. Para publicar hacen falta infraestructura y PostgreSQL privados de demostración, un aprovisionamiento adaptado al entorno de destino con controles equivalentes, HTTPS real, origen y proxy verificados, custodia y rotación de secretos, límites compartidos entre instancias, supervisión de plazas, pruebas de carga y una política de retención y recuperación. El proceso en primer plano usa Node y rutas relativas. El arranque del clúster portable y el control en segundo plano están ligados a Windows. Linux y el despliegue público quedan sin validar.
+El arranque del clúster portable y el control en segundo plano de esta guía son específicos de Windows. La validación posterior en Linux, la configuración para HTTPS y los requisitos de alojamiento público se describen en la [guía de contenedores](CONTAINERS.md).
